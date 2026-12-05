@@ -1,0 +1,484 @@
+#
+# Patches start with = then standard, then =, then patch name.
+# Drum hits start with note id, then space, then name.
+#
+# Hits missing from a patch will fall back to 'Standard Drum Kit'
+# for that extension. If its also missing there, it will fall back to
+# GM Standard Drum Kit.
+#
+#
+
+=GS=GS Standard Drum Kit
+#
+# Roland SC-8850, 1999
+# Source: Roland SC-8850 Owner's Manual
+#         "SC-8850 Drum Set (1)", p. 188
+#         "SC-8850 Drum Set (9)", p. 196 (notes 0-21, 95-127)
+#         PC 1 — STANDARD 1
+#         https://cdn.roland.com/assets/media/pdf/SC-8850_OM.pdf
+#
+0 Standard 1 Kick 1
+1 Standard 1 Kick 2
+2 Standard 2 Kick 1
+3 Standard 2 Kick 2
+4 Kick Drum 1
+5 Kick Drum 2
+6 Jazz Kick 1
+7 Jazz Kick 2
+8 Room Kick 1
+9 Room Kick 2
+10 Power Kick 1
+11 Power Kick 2
+12 Electric Kick 2
+13 Electric Kick 1
+14 TR-808 Kick
+15 TR-909 Kick
+16 Dance Kick
+17 Voice One
+18 Voice Two
+19 Voice Three
+20 Room Kick 2
+21 Room Kick 1
+22 MC-500 Beep 1
+23 MC-500 Beep 2
+24 Concert SD
+25 Snare Roll
+26 Finger Snap 2
+# Standard GM percussion range
+35 Standard 1 Kick 2
+36 Standard 1 Kick 1
+37 Side Stick
+38 Standard 1 Snare 1
+39 TR-909 Hand Clap
+40 Standard 1 Snare 2
+41 Low Tom 2
+42 Closed Hi-Hat 1
+43 Low Tom 1
+44 Pedal Hi-Hat
+45 Mid Tom 2
+46 Open Hi-Hat 1
+47 Mid Tom 1
+48 High Tom 2
+49 Crash Cymbal 1
+50 High Tom 1
+# Same note functions as GM
+71 Short High Whistle
+72 Long Low Whistle
+88 Applause 2
+# Notes 89-94 have no sound in SC-8850 STANDARD 1
+89 Silent
+90 Silent
+91 Silent
+92 Silent
+93 Silent
+94 Silent
+95 Room Snare 1
+96 Room Snare 2
+97 Standard 1 Snare 1
+98 Standard 1 Snare 2
+99 Standard 2 Snare 1
+100 Standard 2 Snare 2
+101 Snare Drum 2
+102 Standard 1 Snare 1
+103 Standard 1 Snare 2
+104 Standard 1 Snare 3
+105 Jazz Snare 1
+106 Jazz Snare 2
+107 Room Snare 1
+108 Room Snare 2
+109 Power Snare 1
+110 Power Snare 2
+111 Gated Snare
+112 Dance Snare 1
+113 Dance Snare 2
+114 Disco Snare
+115 Electric Snare 2
+116 Electric Snare
+117 Electric Snare 3
+118 TR-707 Snare 1
+119 TR-808 Snare 1
+120 TR-808 Snare 2
+121 TR-909 Snare 1
+122 TR-909 Snare 2
+123 Rap Snare
+124 Jungle Snare 1
+125 House Snare 1
+126 House Snare
+127 House Snare 2
+
+=XG=XG Standard Drum Kit
+#
+# Yamaha XG spec V 1.32 October 19, 1998
+#
+13 Surdo Mute
+14 Surdo Open
+15 Hi Q
+16 Whip Lash
+17 Scratch H
+18 Scratch L
+19 Finger Snap
+20 Click Noise
+21 Metronome Click
+22 Metronome Bell
+23 Seq Click L
+24 Seq Click H
+25 Brush Tap
+26 Brush Swirl
+27 Brush Slap
+28 Brush Tap Swirl
+29 Snare Roll
+30 Castanet
+31 Snare Soft
+32 Sticks
+33 Kick Soft
+34 Open Rim Shot
+35 Kick Tight
+36 Kick
+37 Side Stick
+38 Snare
+39 Hand Clap
+40 Snare Tight
+41 Floor Tom L
+42 Hi-Hat Closed
+43 Floor Tom H
+44 Hi-Hat Pedal
+45 Low Tom
+46 Hi-Hat Open
+47 Mid Tom L
+48 Mid Tom H
+49 Crash Cymbal 1
+50 High Tom
+51 Ride Cymbal 1
+52 Chinese Cymbal
+53 Ride Cym Cup
+54 Tambourine
+55 Splash Cymbal
+56 Cowbell
+57 Crash Cymbal 2
+58 Vibraslap
+59 Ride Cymbal 2
+60 Bongo H
+61 Bongo L
+62 Conga H Mute
+63 Conga H Open
+64 Conga L
+65 Timbale H
+66 Timbale L
+67 Agogo H
+68 Agogo L
+69 Cabasa
+70 Maracas
+71 Samba Whistle H
+72 Samba Whistle L
+73 Guiro Short
+74 Guiro Long
+75 Claves
+76 Wood Block H
+77 Wood Block L
+78 Cuica Mute
+79 Cuica Open
+80 Triangle Mute
+81 Triangle Open
+82 Shaker
+83 Jingle Bells
+84 Bell Tree
+
+=XG=Rock Drum Kit
+#
+# Yamaha XG spec V 1.32 October 19, 1998
+#
+31 Snare Noisy
+33 Kick Tight
+35 Kick 2
+36 Kick Gate
+38 Snare Rock
+40 Snare Rock Rim
+41 Tom Rock 1
+43 Tom Rock 2
+45 Tom Rock 3
+47 Tom Rock 4
+48 Tom Rock 5
+50 Tom Rock 6
+
+=XG=Electro Drum Kit
+#
+# Yamaha XG spec V 1.32 October 19, 1998
+#
+28 Reverse Cymbal
+30 Hi Q 2
+31 Snare Snappy Electro
+33 Kick 3
+35 Kick Gate
+36 Kick Gate Heavy
+38 Snare Noisy 2
+40 Snare Noisy 3
+41 Tom Electro 1
+43 Tom Electro 2
+45 Tom Electro 3
+47 Tom Electro 4
+48 Tom Electro 5
+50 Tom Electro 6
+
+=XG=Room Drum Kit
+#
+# Yamaha XG spec V 1.32 October 19, 1998
+#
+36 Kick Room
+38 Snare Snappy
+40 Snare Tight Snappy
+41 Tom Room 1
+43 Tom Room 2
+45 Tom Room 3
+47 Tom Room 4
+48 Tom Room 5
+50 Tom Room 6
+
+=XG=Dance Drum Kit
+#
+# Yamaha XG spec V 1.32 October 19, 1998
+#
+28 Reverse Cymbal
+30 Hi Q 2
+31 Snare Techno 3
+33 Kick Techno Q
+34 Rim Gate
+35 Kick Techno L
+36 Kick Techno 2
+37 Side Stick Analog
+38 Snare Clap
+40 Snare Dry 2
+41 Tom Analog 1
+42 Hi-Hat Closed 3
+43 Tom Analog 2
+44 Hi-Hat Closed Analog 2
+45 Tom Analog 3
+46 Hi-Hat Open 3
+47 Tom Analog 4
+48 Tom Analog 5
+49 Crash Analog
+50 Tom Analog 6
+
+=XG=Jazz Drum Kit
+#
+# Yamaha XG spec V 1.32 October 19, 1998
+#
+36 Kick Jazz
+41 Tom Jazz 1
+43 Tom Jazz 2
+45 Tom Jazz 3
+47 Tom Jazz 4
+48 Tom Jazz 5
+50 Tom Jazz 6
+
+=GS=Room Drum Kit
+#
+# Roland SC-8850, 1999
+# Source: Roland SC-8850 Owner's Manual
+#         "SC-8850 Drum Set (1)", p. 188
+#         "SC-8850 Drum Set (9)", p. 196 (notes 95-127)
+#         PC 9 — ROOM
+#         https://cdn.roland.com/assets/media/pdf/SC-8850_OM.pdf
+#
+26 Finger Snap
+35 Room Kick 2
+36 Room Kick 1
+38 Room Snare 1
+39 Hand Clap
+40 Room Snare 2
+41 Room Low Tom 2
+42 Room Closed Hi-Hat 3
+43 Room Low Tom 1
+44 Pedal Hi-Hat
+45 Room Mid Tom 2
+46 Room Open Hi-Hat 3
+47 Room Mid Tom 1
+48 Room High Tom 2
+49 Room Crash Cymbal
+50 Room High Tom 1
+51 Room Ride Cymbal
+53 Room Ride Bell
+95 Standard 1 Snare 1
+96 Standard 1 Snare 2
+
+=GS=Power Drum Kit
+#
+# Roland SC-8850, 1999
+# Source: Roland SC-8850 Owner's Manual
+#         "SC-8850 Drum Set (2)", p. 189
+#         PC 17 — POWER [Pro]
+#         https://cdn.roland.com/assets/media/pdf/SC-8850_OM.pdf
+#
+35 Power Kick 2
+36 Power Kick 1
+38 Power Snare 1
+39 Hand Clap
+40 Power Snare 2
+41 Power Low Tom 2
+43 Power Low Tom 1
+45 Power Mid Tom 2
+47 Power Mid Tom 1
+48 Power High Tom 2
+50 Power High Tom 1
+
+=GS=Electronic Drum Kit
+#
+# Roland SC-8850, 1999
+# Source: Roland SC-8850 Owner's Manual
+#         "SC-8850 Drum Set (3)", p. 190
+#         PC 25 — ELECTRONIC [Pro]
+#         https://cdn.roland.com/assets/media/pdf/SC-8850_OM.pdf
+#
+26 Finger Snap 2
+29 Scratch Push 2
+30 Scratch Pull 2
+35 Electric Kick 2
+36 Electric Kick 1
+38 Electric Snare 1
+39 Hand Clap
+40 Electric Snare 2
+41 Electric Low Tom 2
+42 Closed Hi-Hat 2
+43 Electric Low Tom 1
+44 Pedal Hi-Hat
+45 Electric Mid Tom 2
+46 Open Hi-Hat 2
+47 Electric Mid Tom 1
+48 Electric High Tom 2
+50 Electric High Tom 1
+52 Reverse Cymbal
+88 Small Club 1
+
+=GS=Dance Drum Kit
+#
+# Roland SC-8850, 1999
+# Source: Roland SC-8850 Owner's Manual
+#         "SC-8850 Drum Set (3)", p. 190
+#         PC 27 — DANCE
+#         https://cdn.roland.com/assets/media/pdf/SC-8850_OM.pdf
+#
+26 Finger Snap 2
+29 Scratch Push 2
+30 Scratch Pull 2
+35 Fat Kick
+36 Dance Kick
+37 Dance Rim Shot
+38 Dance Snare
+39 Comp Claps 2
+40 Rock SD Dry
+41 Electric Low Tom 2
+42 CR-78 Closed Hi-Hat
+43 Electric Low Tom 1
+44 TR-808 Closed Hi-Hat 2
+45 Electric Mid Tom 2
+46 CR-78 Open Hi-Hat
+47 Electric Mid Tom 1
+48 Electric High Tom 2
+49 TR-808 Crash Cymbal
+50 Electric High Tom 1
+51 TR-606 Ride Cymbal
+52 Reverse Cymbal
+53 Ride Bell
+54 Shake Tambourine
+56 TR-808 Cowbell
+78 High Hoo
+79 Low Hoo
+80 Electric Mute Triangle
+81 Electric Open Triangle
+82 TR-626 Shaker
+88 Small Club 1
+89 TR-606 Snare 2
+90 Techno Snare
+91 House Snare
+92 Jungle Snare
+93 LoFi Snare 1
+94 LoFi Snare 2
+95 HipHop Snare 1
+96 Hip-Hop Snare 2
+
+=GS=Jazz Drum Kit
+#
+# Roland SC-8850, 1999
+# Source: Roland SC-8850 Owner's Manual
+#         "SC-8850 Drum Set (4)", p. 191
+#         PC 33 — JAZZ
+#         https://cdn.roland.com/assets/media/pdf/SC-8850_OM.pdf
+#
+26 Finger Snap 2
+35 Jazz Kick 2
+36 Jazz Kick 1
+38 Jazz Snare 1
+39 Hand Clap 2
+40 Jazz Snare 2
+41 Jazz Low Tom 2
+42 Closed Hi-Hat 2
+43 Jazz Low Tom 1
+44 Pedal Hi-Hat
+45 Jazz Mid Tom 2
+46 Open Hi-Hat 2
+47 Jazz Mid Tom 1
+48 Jazz High Tom 2
+49 Jazz Crash Cymbal
+50 Jazz High Tom 1
+51 Jazz Ride Cymbal
+53 Jazz Ride Bell
+59 Ride Cymbal Edge
+88 Applause
+
+=GS=TR-808 Drum Kit
+#
+# Roland SC-8850, 1999
+# Source: Roland SC-8850 Owner's Manual
+#         "SC-8850 Drum Set (3)", p. 189
+#         PC 26 — TR-808 [Pro]
+#         https://cdn.roland.com/assets/media/pdf/SC-8850_OM.pdf
+#
+26 Finger Snap 2
+35 TR-808 Kick 2
+36 TR-808 Kick 1
+37 TR-808 Rim Shot
+38 TR-808 Snare 1
+39 Hand Clap
+40 TR-808 Snare 2
+41 TR-808 Low Tom 2
+42 TR-808 Closed Hi-Hat 2
+43 TR-808 Low Tom 1
+44 TR-808 Closed Hi-Hat
+45 TR-808 Mid Tom 2
+46 TR-808 Open Hi-Hat
+47 TR-808 Mid Tom 1
+48 TR-808 High Tom 2
+49 TR-808 Crash Cymbal
+50 TR-808 High Tom 1
+51 TR-606 Ride Cymbal
+56 TR-808 Cowbell
+62 TR-808 High Conga
+63 TR-808 Mute Conga
+64 TR-808 Low Conga
+70 TR-808 Maracas
+75 TR-808 Claves
+
+=GS=TR-909 Drum Kit
+#
+# Roland SC-8850, 1999
+# Source: Roland SC-8850 Owner's Manual
+#         "SC-8850 Drum Set (4)", p. 190
+#         PC 31 — TR-909 [Pro]
+#         https://cdn.roland.com/assets/media/pdf/SC-8850_OM.pdf
+#
+35 TR-909 Kick 2
+36 TR-909 Kick 1
+37 TR-909 Rim
+38 TR-909 Snare 1
+39 TR-909 Hand Clap
+40 TR-909 Snare 2
+41 TR-909 Low Tom 2
+42 TR-707 Closed Hi-Hat
+43 TR-909 Low Tom 1
+44 TR-707 Closed Hi-Hat
+45 TR-909 Mid Tom 2
+46 TR-909 Open Hi-Hat
+47 TR-909 Mid Tom 1
+48 TR-909 High Tom 2
+49 TR-909 Crash Cymbal
+50 TR-909 High Tom 1
+51 TR-909 Ride Cymbal
