@@ -148,7 +148,7 @@ def pe_imports(data: bytes) -> tuple[int, set[str]]:
         if data[:2] != b"MZ":
             raise ValueError("Missing PE DOS header")
         pe = u32(60)
-        if data[pe:pe+4] != b"PE\\0\\0":
+        if data[pe:pe+4] != b"PE\0\0":
             raise ValueError("Missing PE header")
         machine, sections, optional = u16(pe+4), u16(pe+6), u16(pe+20)
         opt = pe+24
@@ -178,7 +178,7 @@ def pe_imports(data: bytes) -> tuple[int, set[str]]:
             if not any(fields):
                 return machine, imports
             start = position(fields[3])
-            end = data.find(b"\\0", start, min(len(data), start+512))
+            end = data.find(b"\0", start, min(len(data), start+512))
             if end < 0:
                 raise ValueError("Invalid PE import name")
             imports.add(data[start:end].decode("ascii").lower())
