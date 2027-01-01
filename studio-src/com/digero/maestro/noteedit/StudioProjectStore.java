@@ -21,7 +21,9 @@ final class StudioProjectStore {
         static Snapshot capture(StudioProject p)throws IOException{
             byte[] bytes=StudioIO.bytes(p);
             if(bytes.length>MAX_FILE_BYTES)throw new IOException("Project exceeds the supported 128 MiB file size");
-            return new Snapshot(bytes,p.sourcePaths);
+            var sources=new LinkedHashSet<>(p.sourcePaths);
+            for(var t:p.tracks)for(var c:t.audioClips)sources.add(c.source());
+            return new Snapshot(bytes,List.copyOf(sources));
         }
         boolean matches(StudioProject p)throws IOException{return Arrays.equals(bytes,StudioIO.bytes(p));}
     }
@@ -78,7 +80,7 @@ final class StudioProjectStore {
                 force(temp);expected.verify(target);move(temp,backup,false);
             }finally{Files.deleteIfExists(temp);}
         }
-        writeAtomic(target,image.bytes,()->{
+        writeAtomic(target,StudioPortableAudio.forSave(image.bytes,target),()->{
             beforeCommit.run();StudioIO.protect(image.sources,target);expected.verify(target);
         });
         String warning="";

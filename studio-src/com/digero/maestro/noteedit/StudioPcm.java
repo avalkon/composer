@@ -72,9 +72,13 @@ final class StudioPcm {
             line=AudioSystem.getSourceDataLine(FORMAT);try{line.open(FORMAT,8192);line.start();}catch(RuntimeException|LineUnavailableException ex){line.close();throw ex;}
             var mix=new Mix(streams);thread=new Thread(()->{byte[] b=new byte[4096];try{while(alive){int n=mix.read(b,0,b.length);level=level(b,n);streamLevels=mix.levels.clone();line.write(b,0,n);}}catch(Exception ignored){}finally{alive=false;level=null;streamLevels=new Level[0];line.close();}},"Composer PCM output");thread.setDaemon(true);thread.start();
         }
-        public void close(){alive=false;line.stop();line.flush();line.close();thread.interrupt();try{thread.join(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
+        void awaitStopped(){try{thread.join(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
+        public void close(){alive=false;line.stop();line.flush();line.close();thread.interrupt();awaitStopped();}
     }
     static void render(StudioProject p,Path target,File file,boolean lotro,double tail,IntConsumer progress)throws Exception{
+        render(p,target,file,lotro,tail,progress,false);
+    }
+    static void render(StudioProject p,Path target,File file,boolean lotro,double tail,IntConsumer progress,boolean correctOnsets)throws Exception{
         StudioIO.protect(p,target);
         if(lotro&&!StudioAudio.isSoundfontFile(file))throw new IOException("Select a valid LOTRO SoundFont first.");
         if(!Double.isFinite(tail)||tail<0||tail>60)throw new IllegalArgumentException("Tail must be 0–60 seconds.");
@@ -86,7 +90,7 @@ final class StudioPcm {
         Path dest=target.toAbsolutePath();Path temp=Files.createTempFile(dest.getParent(),".composer-render-",".wav");
         try{
             var programs=StudioSoundbank.programs(p,lotro,false);for(int i=0;i<p.portCount();i++){var synth=MidiSystem.getSynthesizer();synths.add(synth);streams.add(open(synth,bank,programs.get(i)));receivers.add(synth.getReceiver());}
-            var sequence=StudioIO.sequence(p,true,false,lotro);int i=1;
+            var sequence=StudioIO.sequence(p,true,false,lotro,lotro&&correctOnsets);int i=1;
             for(var t:p.tracks){if(!p.audible(t))continue;var mt=sequence.getTracks()[i++];var receiver=receivers.get(p.port(t));for(int j=0;j<mt.size();j++){var e=mt.get(j);if(e.getMessage() instanceof ShortMessage m)StudioRingOut.send(receiver,m,Math.round(p.secondsAt(e.getTick())*1_000_000),t.instrument(),ring);}}
             var mix=new Mix(streams);var counted=new FilterInputStream(mix){long done;int last=-1;@Override public int read(byte[] b,int off,int len)throws IOException{if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("WAV render cancelled");int n=super.read(b,off,len);if(n>0){done+=n;int percent=(int)Math.min(100,done*100/(frames*4));if(percent!=last){last=percent;progress.accept(percent);}}return n;}};
             try(var pcm=new AudioInputStream(counted,FORMAT,frames)){if(AudioSystem.write(pcm,AudioFileFormat.Type.WAVE,temp.toFile())<=44)throw new IOException("No PCM frames written.");}

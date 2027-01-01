@@ -8,11 +8,10 @@ final class StudioHistory {
     static final long MAX_BYTES=128L*1024*1024;
     static final int MAX_STEPS=100;
     private StudioHistory(){}
+    static long bytes(Deque<byte[]> stack){long total=0;for(var snapshot:stack)total+=snapshot.length;return total;}
     static void trim(Deque<byte[]> recent,Deque<byte[]> other){trim(recent,other,MAX_BYTES,MAX_STEPS);}
     static void trim(Deque<byte[]> recent,Deque<byte[]> other,long bytes,int steps){
-        long used=0;
-        for(var snapshot:recent)used+=snapshot.length;
-        for(var snapshot:other)used+=snapshot.length;
+        long used=bytes(recent)+bytes(other);
         // Prefer dropping distant states from the stack being filled; never
         // drop its newly pushed snapshot (even if it alone exceeds the cap).
         while(used>bytes||recent.size()+other.size()>steps){

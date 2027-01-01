@@ -10,7 +10,11 @@ final class StudioRecording {
     record Range(long start,long end){
         Range{if(start<0||end<=start||end>StudioProject.MAX_TICK)throw new IllegalArgumentException("Select a non-empty time range");}
     }
-    record Edge(int channel,int pitch,int velocity,boolean on){int key(){return channel*128+pitch;}}
+    record Edge(int channel,int pitch,int velocity,boolean on,int physicalPitch){
+        Edge(int channel,int pitch,int velocity,boolean on){this(channel,pitch,velocity,on,pitch);}
+        int key(){return channel*128+physicalPitch;}
+        Edge withPitch(int destination){return new Edge(channel,destination,velocity,on,physicalPitch);}
+    }
     /** Pedal state is tracked independently per physical MIDI channel. */
     static final class Sustain {
         final boolean[] pedal=new boolean[16];
@@ -38,22 +42,56 @@ final class StudioRecording {
     private record Held(int pitch,int velocity,long start){}
     final StudioProject project;final StudioProject.Track track;final StudioProject.Clip take;
     final Range range;final Mode mode;final int latencyMillis;
-    private final Map<Integer,Deque<Held>> held=new HashMap<>();
+    private final Map<String,Integer> inputLatencies;
+    private record SourcePitch(StudioMusicalRouting.Source source,int channelPitch){}
+    private final Map<SourcePitch,Deque<Held>> held=new HashMap<>();
     private final Map<Integer,Map<Long,Optional<Integer>>> originalControllers=new HashMap<>();
     StudioRecording(StudioProject p,StudioProject.Track t,StudioProject.Clip take,Range range,Mode mode,int latency){
-        this.project=p;this.track=t;this.take=take;this.range=range;this.mode=mode;this.latencyMillis=latency;
+        this(p,t,take,range,mode,latency,Map.of());
     }
-    long compensated(long tick){return Math.clamp(StudioStats.tickAtSeconds(project,Math.max(0,project.secondsAt(tick)-latencyMillis/1000.0)),0,StudioProject.MAX_TICK);}
-    void accept(Edge e,long rawTick){
-        long tick=compensated(rawTick);
+    StudioRecording(StudioProject p,StudioProject.Track t,StudioProject.Clip take,Range range,Mode mode,int latency,Map<String,Integer> inputLatencies){
+        this.project=p;this.track=t;this.take=take;this.range=range;this.mode=mode;this.latencyMillis=latency;
+        this.inputLatencies=Map.copyOf(inputLatencies);
+        if(this.inputLatencies.values().stream().anyMatch(ms->ms<StudioInputLatency.MIN||ms>StudioInputLatency.MAX))
+            throw new IllegalArgumentException("Input latency out of range");
+    }
+    static Range captureRange(long start,Range punch){
+        return punch!=null?punch:new Range(start,StudioProject.MAX_TICK);
+    }
+    static long initialTakeEnd(StudioProject p,Range range,boolean punch){
+        return punch?range.end():Math.min(range.end(),Math.max(range.start()+1,p.meterMap().at(range.start()).end()));
+    }
+    /** Extend the visible take by musical bars, not to the transport's hard limit. */
+    boolean growTake(long tick){
+        if(tick<take.end||take.end>=range.end())return false;
+        long end=Math.min(range.end(),project.meterMap().at(Math.min(tick,range.end()-1)).end());
+        if(end<=take.end)return false;
+        take.end=end;return true;
+    }
+    long compensated(long tick){return compensated(tick,0);}
+    long compensated(long tick,long estimatedAgeNanos){return compensated(StudioMusicalRouting.Source.LEGACY,tick,estimatedAgeNanos);}
+    long compensated(StudioMusicalRouting.Source source,long tick,long estimatedAgeNanos){
+        int offset=inputLatencies.getOrDefault(source.routeId(),latencyMillis);
+        double seconds=project.secondsAt(tick)-Math.clamp(estimatedAgeNanos,0,250_000_000L)/1e9-offset/1000.0;
+        return Math.clamp(StudioStats.tickAtSeconds(project,Math.max(0,seconds)),0,StudioProject.MAX_TICK);
+    }
+    void accept(Edge e,long rawTick){accept(e,rawTick,0);}
+    void accept(Edge e,long rawTick,long estimatedAgeNanos){accept(StudioMusicalRouting.Source.LEGACY,e,rawTick,estimatedAgeNanos);}
+    void accept(StudioMusicalRouting.Source source,Edge e,long rawTick,long estimatedAgeNanos){
+        var key=new SourcePitch(source,e.key());
+        long tick=compensated(source,rawTick,estimatedAgeNanos);
         if(e.on()){
-            if(tick<range.start()||tick>=range.end())return;
-            held.computeIfAbsent(e.key(),k->new ArrayDeque<>()).add(new Held(e.pitch(),e.velocity(),tick));
-        }else{var q=held.get(e.key());if(q!=null&&!q.isEmpty()){write(q.removeFirst(),tick);if(q.isEmpty())held.remove(e.key());}}
+            if(rawTick>=range.end()||tick<range.start()||tick>=range.end())return;
+            // Do not admit an estimated attack from before this take, even at
+            // tick zero where the normal compensation clamp would hide it.
+            if(estimatedAgeNanos>0&&project.secondsAt(rawTick)-Math.clamp(estimatedAgeNanos,0,250_000_000L)/1e9<project.secondsAt(range.start()))return;
+            growTake(tick);
+            held.computeIfAbsent(key,k->new ArrayDeque<>()).add(new Held(e.pitch(),e.velocity(),tick));
+        }else{var q=held.get(key);if(q!=null&&!q.isEmpty()){write(q.removeFirst(),tick);if(q.isEmpty())held.remove(key);}}
     }
     boolean controller(int cc,long rawTick,int value){
         long tick=compensated(rawTick);
-        if(!StudioAutomation.supported(cc)||tick<range.start()||tick>=range.end())return false;
+        if(!StudioAutomation.supported(cc)||rawTick>=range.end()||tick<range.start()||tick>=range.end())return false;
         originalControllers.computeIfAbsent(cc,k->new HashMap<>()).computeIfAbsent(tick,k->Optional.ofNullable(track.automation(cc).get(k)));
         track.automationPoint(cc,tick,value);return true;
     }
@@ -61,6 +99,21 @@ final class StudioRecording {
         long end=Math.min(range.end(),Math.max(n.start()+1,at));
         if(end<=n.start())return;take.notes.add(EditableNote.create(n.pitch(),n.velocity(),project.channel(track),n.start(),end));
         take.end=Math.max(take.end,end);
+    }
+    /** A failed source cannot deliver more note-offs. Close just its held
+     * notes at the observed transport boundary, like Stop, without subtracting
+     * attack age or input latency from this synthetic release. */
+    int releaseSource(StudioMusicalRouting.Source source,long rawTick){
+        long stop=Math.clamp(rawTick,range.start(),range.end());
+        int released=0;
+        var it=held.entrySet().iterator();
+        while(it.hasNext()){
+            var entry=it.next();
+            if(!entry.getKey().source().equals(source))continue;
+            for(var note:entry.getValue()){if(note.start()<stop)write(note,stop);released++;}
+            it.remove();
+        }
+        return released;
     }
     void finish(long rawTick){
         long stop=Math.clamp(rawTick,range.start(),range.end());
@@ -70,6 +123,12 @@ final class StudioRecording {
         // Notes already recorded near a stop are clipped to the actual take.
         take.notes.removeIf(n->n.start()>=stop);take.notes.replaceAll(n->n.end()>stop?n.resize(stop):n);
         if(mode==Mode.REPLACE&&stop>range.start())for(var c:track.clips)if(c!=take)erase(c,range.start(),stop);
+        // Percussion gates are notation lengths, not physical pad hold times.
+        // Allow an ordinary final hit's synthetic release to pass Stop, but
+        // never beyond the capture/punch boundary. Rapid same-pitch attacks
+        // and hard punch boundaries can still produce genuine short notes.
+        if(StudioNoteTools.drumTrack(track))
+            StudioNoteTools.extendShortDrumHits(track,take,Set.of(),new StudioTempoMap(project),range.end());
         if(take.notes.isEmpty())track.clips.remove(take);
         else{take.end=Math.min(range.end(),Math.max(take.start+1,new StudioSnapGrid(project,1).ceil(take.notes.stream().mapToLong(EditableNote::end).max().orElse(stop))));StudioProject.sort(track);}
     }

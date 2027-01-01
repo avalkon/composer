@@ -1,425 +1,816 @@
 # Composer User Manual
 
-Composer 0.15.0 | Desktop music composition for The Lord of the Rings Online
+Version 0.16.0 · Development preview · January 2027
 
-This guide covers the composition-first application, not the legacy Maestro converter. Menu names and defaults refer to Composer 0.15.0. The native application is still a release candidate; desktop audio, hardware devices and installer integration require qualification on your system.
+MIDI and audio recording • Piano-roll editing • LOTRO ABC
 
-## 01 | Install and configure
+By Sinduriel of The Feral Housewives (Sting)
 
-### Choose a package
+**About this edition.** This guide covers the development build of Composer. If you’re using version 0.15, some of the recording and translation tools described here will be missing. Check **Help > About Composer** for your version.
 
-Use the package for your operating system and CPU architecture. A native package includes Java; do not install a separate Java runtime just to use Composer.
+**Credits.** Composer builds on Maestro and ABC Player by Digero of Landroval, with further work by Aifel of Meriadoc, Elamond of Peregrin, Asgloin of Meriadoc and Karloman. LOTRO instrument names and samples are credited to Standing Stone Games.
 
-- **Windows:** install the MSI (or EXE when supplied), then launch Composer from Start. For the portable image, extract all files and run Composer.exe in its folder.
-- **macOS:** open the DMG and copy Composer.app to Applications, or use the PKG installer when supplied. A portable .app must be extracted as a complete bundle.
-- **Linux:** use your distribution's package manager to install the DEB or RPM. For the portable archive, extract it and run Composer/bin/Composer. The package identifier is lotro-composer, not PHP's Composer.
+## About this guide
 
-Do not run a package that your OS or security software blocks or flags as suspicious. Release-test builds may be unsigned or not notarized; report the exact warning to the maintainer. Do not disable security features to force an installation.
+New to Composer? Start with the example song in [chapter 1](#1-your-first-lotro-arrangement). To bring in a MIDI or ABC file, turn to [chapter 4](#4-importing-midi-abc-and-maestro-projects). For a keyboard, drum pad or live instrument, start in [chapter 14](#14-connecting-and-routing-instruments). If you already have a WAV recording, go straight to [chapter 19](#19-translating-audio-to-midi).
 
-### Set up LOTRO sounds
+Menu paths appear in **bold**. For **Ctrl+S**, hold Ctrl and press S.
 
-1. If no valid bank is found, Composer offers first-launch setup. You can reopen it in Transport > Set up LOTRO SoundFont. Existing banks are detected without a download.
-2. Choose Download and install (248.7 MB) when a public source is configured, or Install existing SF2 and select the official V2 bank. If the public download is not available, install the verified V2 bank from a local file. Composer verifies the exact size and SHA-256, shows progress and saves only a complete file.
-3. The user folder stays intact across updates:
-   - Windows: %USERPROFILE%\.maestro-studio\soundfonts
-   - macOS/Linux: ~/.maestro-studio/soundfonts
-4. Choose General MIDI or Cancel to continue without the bank. The setup does not nag again at startup; retry from Transport. Use custom LOTRO SoundFont for other compatible banks.
+## Contents
 
-> The app checks its installation first, then the user folder, then the working directory. Existing valid banks are retained; a Git LFS pointer or truncated file is not the SF2.
+- [1: Your first LOTRO arrangement](#1-your-first-lotro-arrangement)
+- [2: Installation and first run](#2-installation-and-first-run)
+- [3: The main window](#3-the-main-window)
+- [4: Importing MIDI, ABC and Maestro projects](#4-importing-midi-abc-and-maestro-projects)
+- [5: Arranging tracks and clips](#5-arranging-tracks-and-clips)
+- [6: Entering and editing notes](#6-entering-and-editing-notes)
+- [7: Editing more than one part](#7-editing-more-than-one-part)
+- [8: Snap, tempo and meter](#8-snap-tempo-and-meter)
+- [9: Playback, markers and time ranges](#9-playback-markers-and-time-ranges)
+- [10: Chords, scales and phrases](#10-chords-scales-and-phrases)
+- [11: Timing and dynamics](#11-timing-and-dynamics)
+- [12: The Mixer Console](#12-the-mixer-console)
+- [13: Automation](#13-automation)
+- [14: Connecting and routing instruments](#14-connecting-and-routing-instruments)
+- [15: Recording MIDI and punching in](#15-recording-midi-and-punching-in)
+- [16: Drum pads and percussion](#16-drum-pads-and-percussion)
+- [17: Recording guitar, bass or voice](#17-recording-guitar-bass-or-voice)
+- [18: Editing audio takes](#18-editing-audio-takes)
+- [19: Translating audio to MIDI](#19-translating-audio-to-midi)
+- [20: MIDI control surfaces](#20-midi-control-surfaces)
+- [21: Finding LOTRO problems](#21-finding-lotro-problems)
+- [22: Previewing and exporting LOTRO ABC](#22-previewing-and-exporting-lotro-abc)
+- [23: MIDI, WAV and playback timing](#23-midi-wav-and-playback-timing)
+- [24: Saving, moving and recovering projects](#24-saving-moving-and-recovering-projects)
+- [25: Troubleshooting](#25-troubleshooting)
+- [Appendix A. Default shortcuts](#appendix-a-default-shortcuts)
+- [Appendix B. LOTRO instrument ranges](#appendix-b-lotro-instrument-ranges)
+- [Appendix C. Files and musical terms](#appendix-c-files-and-musical-terms)
+- [Appendix D. Control surface reference](#appendix-d-control-surface-reference)
+- [Appendix E. Running a development build](#appendix-e-running-a-development-build)
 
-### Updating safely
+## 1: Your first LOTRO arrangement
 
-Back up compositions, your SoundFont and local settings. Export MIDI surface settings through Transport > Export surface configuration. Use a copy of important projects until the new version has been tested. macOS native bundle metadata uses 1.15.0 for the app version 0.15.0; Help > About Composer reports the actual app version.
+The included example, **Lanterns at dusk**, has four tracks and two sections. Try a different instrument on the Lute track and compare the result with the full ensemble. No MIDI keyboard is needed.
 
-## 02 | Your first composition
+### Listen to one part
 
-### Follow this five-minute exercise
+1. Choose **Project > Open example composition**. Press **Space** to start playback. Press it again to pause.
+2. In **Tracks**, select **Opening** on the **Lute** track. Its notes appear in the **Piano Roll**. Click **Home** on the toolbar to return to the first measure.
+3. Click the **S** button on the Lute strip and press **Space**. You should hear the lute alone. If the song is silent, try the sound check in [chapter 2](#2-installation-and-first-run).
 
-1. Start Composer. Select Project > Open example composition to explore the supplied multi-track song, or Project > New composition for a blank song with a starter clip.
-2. In Tracks, choose a clip and select the track you want to edit. The Piano Roll displays its notes. Use the GM / LOTRO selectors to choose an instrument independently for MIDI export and LOTRO preview.
-3. Turn Draw on. Click an empty position in the piano roll to place a note. Drag the note to a different pitch/time, or drag its right edge to change duration.
-4. Click the time ruler to set the playhead. Press Space (Play / pause) to listen. Use Stop to end playback. Check the footer's selected sound source if no sound is heard.
-5. Select Tracks > Add LOTRO instrument, then double-click an empty lane to create a clip. Draw a second part and adjust its LEVEL and pan in the Mixer Console.
-6. Choose Project > Save as and save a new .cmpsr file in a folder you control. Rename it through Project > Rename composition or edit its title in Song Info.
-7. In the LOTRO sidebar, review any warnings and use Go to warning. Export a separate MIDI or LOTRO ABC file via Project; never overwrite your imported source.
+### Make a change you can hear
 
-### When something goes wrong
+1. Pause, then choose a different instrument in the **LOTRO** list above the roll. Try **Basic Lute** and **Basic Harp** with the installed LOTRO sounds. Play the same passage after each change.
+2. Drag the right end of one note to shorten it. If the sound rings on, try the same edit with **Basic Bassoon**. A plucked string can keep sounding after the written note ends.
+3. Press **Ctrl+Z** to undo the last edit. Turn off **S** and listen to the part with the rest of the arrangement.
 
-Ctrl+Z undoes a project edit; Ctrl+Y redoes it. Undo does not remove an exported file or reverse changes to the personal phrase library. Check the selected track and clip before editing. If a keyboard shortcut has been customized, use its menu command instead.
+### Save the project and test the ABC
 
-### What a project contains
+1. Choose **Project > Save as…** and give your copy a name such as **FirstSong.cmpsr**. Keep this file for future edits.
+2. Open the **LOTRO** tab. Select a warning, if present, and click **Go to warning**. [Chapter 21](#21-finding-lotro-problems) explains how to correct each kind.
+3. Choose **Project > Preview in ABC Player**. Read any conversion warnings and listen to the passage you changed.
+4. Choose **Project > Export LOTRO ABC…** and save a new .abc file. Open the saved file in ABC Player for a final check.
 
-A .cmpsr is Composer's editable song: tracks, instrument assignments, clips, notes, timing maps, automation, phrases, groups, mixer state and song metadata. MIDI, ABC and WAV are outputs for other tools. Save your native project even if your final aim is only to play a LOTRO ABC song.
+### Starting with a blank song
 
-## 03 | Find your way around
+Choose **Project > New composition** and select the starter clip. Follow [chapter 6](#6-entering-and-editing-notes) to draw notes. To add an accompaniment, click **+ Track**, choose a LOTRO instrument and enter notes in its new clip.
 
-### Main workspace
+[Back to contents](#contents)
 
-<!-- diagram: workspace -->
+## 2: Installation and first run
 
-- **Tracks:** arrangement lanes, clip thumbnails, track headers, pinned time ruler and total-polyphony graph. Select a clip to edit or a track to mix. Drag the track number to reorder the track and its mixer strip.
-- **Piano Roll:** edit pitches and note lengths, draw notes, adjust velocity or track controller data. Current part / All parts chooses the editing scope. The reference clip defines the visible editing time range.
-- **Mixer Console:** audio/MIDI controls per track and master; LEVEL/REL, pan, mute (M), solo (S), record arm (R), and activity meters.
-- **Sidebar:** Stats, Song Info and LOTRO diagnostics. Song Info edits title, composer and transcriber; click Apply or press Enter to store a field.
+### Start Composer
 
-### Customize the layout
+Use the package supplied for your system. Native packages include Java. The source build and developer archive have separate instructions in [appendix E](#appendix-e-running-a-development-build).
 
-Drag the adjacent pane dividers to resize. Use the section header +/- buttons to collapse or restore a pane without losing its size budget. Drag a pane header onto another pane to reorder them. Workspace > Restore all panes opens folded panes; Reset workspace layout restores default order and sizes.
+**Windows** Run the supplied installer and open Composer from Start. For a portable package, extract the entire folder before opening **Composer.exe**.
 
-Drag the sidebar tab strip to the opposite side or use Workspace > Move sidebar to other side. Toggle sidebar visibility from Workspace. Pane sizes, order, workspace views, window position and zoom are remembered locally.
+**Linux** Open the .deb in your package installer, or allow the AppImage to run as a program and open it. The Linux package name is **lotro-composer**.
 
-## 04 | Notes and the piano roll
+**macOS** If you have a native app bundle, copy **Composer.app** to Applications. Keep the contents of the bundle together.
 
-### Everyday editing
+### Set up the LOTRO sounds
 
-| Gesture (default) | Result |
+1. At first launch, follow the SoundFont prompt. If you skipped it, choose **Transport > SoundFonts > Set up LotRO SoundFont**.
+2. Choose **Install existing SF2…** and select the complete **LotroInstruments.sf2** file. If your build offers **Download and install**, you can use that instead. Wait for verification to finish.
+3. To work without the bank, choose **Use General MIDI**. You can switch later in **Transport > SoundFonts**.
+
+### Check the sound
+
+Open the example composition and press **Space**. Look for the installed LOTRO SoundFont in the footer. If the song is silent, try **Transport > SoundFonts > Use GM Synth**. If GM plays, check your SoundFont installation and switch back to **Use Installed LotRO SoundFont**.
+
+### Read the status bar
+
+Check the lower right of the window after you choose a sound source.
+
+**LOTRO · installed SoundFont** confirms that Composer is using the LOTRO bank. **MIDI: no musical input** means there is no live instrument connected. You can still play a project, edit notes and export ABC.
+
+To see playback levels, choose **Transport > Audio Meters > PCM Master Stereo Meter** and play the example. If L and R change but you hear nothing, check your system volume and playback device.
+
+[Back to contents](#contents)
+
+## 3: The main window
+
+### Tracks
+
+Each row holds one instrument’s clips. Click a clip to select it and move the playhead. To select another part at the same song time, click its track header. Click the ruler or empty lane space to seek.
+
+### Piano Roll
+
+Time runs from left to right and pitch rises from bottom to top. A note’s width shows its duration. The bars below show how strongly each note starts. The **GM** and **LOTRO** selectors set the sounds for the active track.
+
+### Mixer Console and sidebar
+
+The mixer strips follow the track order. Use **S** to listen to one part and **M** to silence one. In the sidebar, open **Stats** for counts and ranges, **Song Info** to edit credits, or **LOTRO** to inspect warnings.
+
+### Arrange the window
+
+Drag a divider to resize a pane or drag its header to change the order. The **+** and **−** controls expand or fold a section. Choose **Workspace > Restore all panes** to reopen folded panes. **Reset workspace layout** restores their original order and sizes.
+
+[Back to contents](#contents)
+
+## 4: Importing MIDI, ABC and Maestro projects
+
+### Open a song or add it to the current one
+
+1. Save any changes to the open composition. Choose **Project > Import MIDI / ABC…** and select the file. You can also drop a single file on an editing pane.
+2. Read the import details. If Composer reports a controller or other event it could not keep, note the affected track so you can listen to it later.
+3. Choose **New project** to work with the imported song on its own. Choose **Append tracks** to add parts to the current composition. Appended tracks follow the current song’s tempo and meter.
+4. Open **Song Info**, check the title, composer and transcriber, and click **Apply song info**. Save a separate .cmpsr file.
+
+### Check the instrument assignments
+
+Solo each track in turn. A MIDI program suggests a possible LOTRO instrument, but the best choice depends on the part. A guitar accompaniment might suit a lute, while its melody may sound clearer on a fiddle. Check the playable range after every change.
+
+A MIDI track can contain several channels. Composer can separate them into lanes, so the track count may differ from the source. Type 0 and Type 1 MIDI files with musical tick timing are supported. Composer accepts up to 64 tracks. If an import exceeds that limit, reduce the number of parts in the source application first.
+
+### Bring over a Maestro project
+
+1. Keep the original **.msx** and its source MIDI together. Choose **Project > Migrate Maestro MSX…** and locate the source if prompted.
+2. Review the imported parts. Migration uses the arrangement produced by Maestro. Some internal editor settings cannot be carried over.
+3. For a project based on an ABC file, export the edited ABC from Maestro and import that file into Composer. Compare the timing, instrument choices and dynamics before saving.
+
+### Reopen a Composer song
+
+Use **Project > Open Composer project…** for .cmpsr files and older .mstudio projects. Choose **Save as…** to keep the original when converting an older project.
+
+[Back to contents](#contents)
+
+## 5: Arranging tracks and clips
+
+### Make a second section
+
+Click **+ Track** to add an instrument with a starter clip. To create a clip later in the song, double-click an empty place in its lane. Right-click the clip and choose **Rename clip**. Drag a track number to reorder its lane and mixer strip together. Right-click the track header to rename or color it.
+
+1. Drag a clip along the timeline to move it. Hold **Ctrl** while dragging to make an independent copy. You can edit the second verse without changing the first.
+2. Place the playhead inside a clip and press **S** to split it. A note crossing the split now has two attacks. Listen for an unwanted second attack.
+3. To join sections, select the earlier clip and choose **Clips > Merge with next clip**. Any silence between them stays in place.
+
+### Resize, slip or stretch
+
+**Shift+drag** near an edge to change the clip boundary. **Alt+drag** moves the notes inside the same boundaries. Choose **Clips > Stretch clip…** to change the timing of the notes and their lengths together.
+
+### Move several parts together
+
+**Ctrl+click** clips to add or remove them from the selection. **Shift+click** selects a range across time and tracks. Choose **Clips > Group selected clips…** to name a selection you want to use again.
+
+Copy with **Ctrl+Shift+C**. Set the playhead and paste with **Ctrl+Shift+V**. Keep an original source track active to preserve the lane positions. Choosing another track shifts the group and may leave too few destination tracks.
+
+[Back to contents](#contents)
+
+## 6: Entering and editing notes
+
+### Draw a short test phrase
+
+1. Select a MIDI clip. In a 4/4 measure, set **Snap** to **1/4** and turn on **Draw**. Click the first grid line on a playable row, then click two more positions in that measure.
+2. Drag a note up or down to change its pitch. Drag it sideways to change when it starts. Drag its right edge to change when it ends.
+3. Click the ruler before the notes and press **Space**. To hear individual notes while editing, enable **Workspace > Audition individual notes while editing**.
+
+### Select and change several notes
+
+With **Draw** on, hold **Shift** and drag a box from empty space. Use **Ctrl+Shift+drag** to add another box or **Ctrl+click** to toggle a single note. With **Draw** off, drag empty space to select and use **F4+click** to place one note.
+
+Drag a velocity bar to change the strength of an attack. With several notes selected, changing velocity shifts their values together, within the MIDI range of 1 to 127.
+
+### Copy or remove notes
+
+Press **Ctrl+C**, move the playhead inside the destination clip, then press **Ctrl+V**. Right-click a note to remove it immediately. Before pressing **Delete**, check that notes are selected. With no notes selected, you may delete the selected clip. **Ctrl+Z** reverses the edit.
+
+[Back to contents](#contents)
+
+## 7: Editing more than one part
+
+### Line up a melody with an accompaniment
+
+1. Select the melody clip. Click **Current part** to switch to **All parts**. The selected clip sets the time span. Other tracks appear if their clips overlap that span.
+2. Choose **Parts**. Leave the melody **Editable**, set the accompaniment to **Ghost (read-only)** and choose **Hidden** for any parts you do not need. Click **OK**.
+3. Move a melody note until its start lines up with the accompaniment. The ghost notes stay in place. To edit both parts, reopen **Parts…** and make the accompaniment editable.
+
+If two notes share the same pitch and time, use **Shift+click** to cycle through them. Check the track color before dragging. **Edit > Fit visible note pitches** brings widely separated parts into view.
+
+### Paste notes back onto their own tracks
+
+Ordinary **Ctrl+V** puts the copied notes in the active clip. To keep a selection spread across the same instruments, use **Edit > Paste notes across original tracks**. The original tracks must still exist.
+
+### Work across a clip boundary
+
+In **Edit > Options… > Editing & meters**, enable **Show notes from adjacent selected clips in Current Part view**. Return to **Current part**, then select neighboring clips on the same track. The roll shows the combined span and marks the break. Each clip still owns its notes.
+
+[Back to contents](#contents)
+
+## 8: Snap, tempo and meter
+
+### Choose a grid for the measure
+
+**Snap** divides one measure into equal spaces. For four beats in 4/4, use **1/4** to place one note per beat. In 3/4, switch to **1/3** for the same result. The table shows the distance between grid lines.
+
+| Snap | In 4/4 time | In 3/4 time |
+| --- | --- | --- |
+| 1/1 | One measure | One measure |
+| 1/3 | One third of a measure | One quarter note |
+| 1/4 | One quarter note | One dotted eighth note |
+| 1/6 | Two thirds of a beat | One eighth note |
+| 1/8 | One eighth note | One dotted sixteenth note |
+| 1/12 | Three divisions per beat | Four divisions per beat |
+
+### Change speed at a particular bar
+
+The **BPM** box changes the initial tempo. To slow only the last section, click its first bar line and choose **Tempo @ cursor**. Enter the new BPM. Use **Transport > Tempo Map…** to find, edit or remove later changes.
+
+### Start a new meter
+
+Click the first beat of the new section and choose **Meter**. Set the upper and lower numbers. A change inside a measure ends that measure early. Open **Transport > Meter Map…** to check where each change falls.
+
+For a passage that moves from 4/4 to 3/4, set **Snap** to **1/12** and look at the beat marks. The same twelve spaces now divide three beats instead of four. Zoom in with **Ctrl+wheel** if some grid lines are hidden.
+
+### Before exporting ABC
+
+Save the project with its original maps. Composer writes ABC with one tempo and one meter with a lower number of 4. For a song with changes, use the conversion options in [chapter 22](#22-previewing-and-exporting-lotro-abc). They apply to the export copy.
+
+[Back to contents](#contents)
+
+## 9: Playback, markers and time ranges
+
+### Listen without losing your place
+
+Click the time ruler at the start of the passage and press **Space**. Turn on **Follow** if you want the display to scroll with the playhead. Switch it off to keep a particular measure on screen while the music continues.
+
+Drag along the ruler to find a precise position. If playback was running, it resumes when you release the mouse. **Home** on the toolbar returns to the beginning of the song.
+
+### Practice a difficult entrance
+
+1. Click the clip containing the entrance. Turn on **Loop clip**. If you need a short lead-in, include the preceding beats in the clip you are practicing.
+2. Choose **Transport > Metronome**. Under **Transport > Count In…**, choose one or two bars. Press **Space** and listen for the first note against the click.
+3. Stop and turn off **Loop clip** before recording. Set the recording count-in separately under **Transport > Recording > Recording Settings**. The click is omitted from exports.
+
+### Mark a section for later
+
+Press **M** at the current position to add a marker. Give it a useful name such as “Second verse” or “Check bass entry”. Open **Markers…** on the arrangement toolbar to find it later. **Transport > Navigation** includes commands to jump between markers and bar starts.
+
+### Select a passage by time
+
+**Shift+drag** across the arrangement ruler to mark a range without moving the playhead. For exact boundaries, use **Transport > Recording > Set Time Range**. You can use this range for a punch recording or for editing.
+
+**Edit > Select notes in time range** selects notes that intersect the range. Deleting those selected notes can remove the whole notes, including portions outside it.
+
+**Clips > Erase selected track time range…** removes only the portion inside the range on the selected track. Listen across both edges to check for a new attack where a note resumes. Choose **Transport > Clear Time Range** when finished.
+
+[Back to contents](#contents)
+
+## 10: Chords, scales and phrases
+
+### Try a four-bar accompaniment
+
+1. Select a melodic track and put the playhead at a bar line in an empty section. Choose **Compose > Insert chord progression**.
+2. Choose a key and the major scale. Enter **1 4 5 1** under **Scale degrees (editable)**. Choose **Block chord** and **1 bar** per chord. Leave **Use inversions for close voice leading** checked.
+3. Click **OK**. Composer creates a clip at the next matching chord boundary. Play it once. Undo and try **Arpeggio up** to hear the chord tones one at a time.
+
+To add just one chord, place the playhead inside a clip and use **Compose > Insert chord at cursor**. If the voicing exceeds the instrument’s range, try a lower root or another inversion.
+
+### Keep a melody in key
+
+**Compose > Scale guide…** highlights pitches without changing the music. **Fit pitches to scale…** moves selected notes to nearby playable scale tones. Select the passage first so you can keep any intentional accidentals elsewhere.
+
+### Reuse a rhythm or melody
+
+**Compose > Save clip as phrase…** keeps the rests at either end. **Save selected notes as phrase…** trims the phrase to the selected notes on one track. Save it with the project or in your personal library for other songs.
+
+Set the playhead, choose **Compose > Phrase library…**, then search, preview and insert the phrase. Use **Insert at cursor…** to set the repeat count. Include a final rest if the next copy should start on the beat.
+
+[Back to contents](#contents)
+
+## 11: Timing and dynamics
+
+### Tighten a hit without moving it to the beat
+
+Suppose the kick, hi-hat and snare were meant to sound together. They start at 100, 106 and 112 milliseconds. Aligning them puts all three at about 106 ms, keeping the feel of the performance.
+
+1. Select the notes in the roll. Choose **Edit > Align nearby attacks**. With no notes selected, the command works on the current clip or displayed clips.
+2. Start with a **20 ms** window. It measures the full spread from the first attack to the last. For notes selected on different tracks, check **Align across selected tracks** if they belong together.
+3. Read the preview count before choosing **OK**. Listen once. If a strum has lost its shape, undo and use a smaller window or a narrower selection.
+
+Repeated pitches on one track start a new group. Lengths and velocities stay the same. Clip edges and nearby notes can prevent a group from moving.
+
+### Move notes to the grid
+
+Set **Snap** first, then use **Edit > Quantize selection / clip** for starts that should fall on the grid. To introduce swing, use **Compose > Swing grid attacks…** on evenly spaced subdivisions.
+
+### Shape a phrase
+
+In **Compose**, use **Velocity ramp…** for a gradual change in strength or **Gate note lengths…** to change how long notes last. **Humanize notes…** can vary the strength without moving the starts. Set timing variation to zero if close attacks already produce warnings.
+
+[Back to contents](#contents)
+
+## 12: The Mixer Console
+
+### Balance the parts
+
+Play a full section. Lower the accompaniment until the melody comes through. Click **S** to isolate a track or **M** to mute it. These choices also affect exports, so clear any temporary solos before saving the final mix.
+
+Drag the pan knob vertically to move a part left or right. Double-click to center it. To adjust several levels together, choose **Tracks > Create mixer bus…**, then **Assign track to bus…** for each member. The bus controls their combined level, mute and solo.
+
+### Check the fader mode before you move it
+
+**LEVEL** adjusts track volume without changing written note velocities. Use it when a whole part needs to sit higher or lower in the mix.
+
+**REL** scales the velocities written into the notes. Quiet notes stay softer than strong ones. Watch the velocity bars while moving the fader, then use **Ctrl+Z** to undo the gesture if necessary. Master REL also affects muted tracks.
+
+Click the mode on a strip to switch it. **All REL** or **All LEVEL** on the master strip changes all track faders. The master fader keeps its own mode.
+
+### Choose what the meters show
+
+Under **Transport > Audio Meters**, **Velocity** shows MIDI attacks. **PCM Master Stereo Meter** shows the synthesized stereo output. **PCM Per-Track+Master Meters** adds separate readings for up to 16 tracks. For larger songs, choose master metering or velocity.
+
+[Back to contents](#contents)
+
+## 13: Automation
+
+### Draw a fade
+
+1. Select a track, show **Automation** beside the instrument selectors and choose **Volume CC7**. In **All parts**, check the target track above the lane.
+2. Click at the start of the fade to set the starting level. Add a lower point at its end. Choose **Linear** for a steady fade, **Smooth (S-curve)** for a gradual start and finish, or **Step** for an abrupt change.
+3. Drag points to adjust time and value. Right-click a point to remove it. Play across the fade in **Read** mode. The curve stays at its song position when you move a clip.
+
+### Record a fader move
+
+Stop, turn off **Loop clip** and choose **Transport > Automation Mode > Touch**. The track’s **R** changes to **A**. Arm only the track you want to change, start playback and move its LEVEL fader. Release it, stop and return to **Read**. Listen and undo the pass if needed.
+
+**Touch** writes while you move or hold a control. **Latch** keeps the last value until you stop. **Write** can overwrite an armed lane from the start of playback. Hiding the automation controls leaves the selected mode active.
+
+### Apply the same move to several parts
+
+Right-click the leader track and choose **Automation followers**. Select the tracks that should receive future writes. Copy existing curves only if you want to replace matching lanes. For all tracks, use **Master** mode and arm **A** on the master strip before moving its fader.
+
+[Back to contents](#contents)
+
+## 14: Connecting and routing instruments
+
+### Add a musical input
+
+1. Connect the keyboard or pad and stop playback. Click **MIDI in** or choose **Transport > Devices > Manage Instruments**.
+2. Click **Add**. Choose **Hardware MIDI** for a keyboard or **MIDI drum pad** for a kit. Select the input that carries the notes. For a guitar or microphone, see [chapter 17](#17-recording-guitar-bass-or-voice).
+3. If you have already set up this instrument and its port has changed, select it and use **Edit / reconnect**. This keeps its assigned routes and latency settings.
+
+### Send each input to the right track
+
+Open **Transport > Devices > MIDI Recording Routes**. Check **R arm** for the destinations you want to record. Use **Edit inputs…** on each row, choose a source and channel, then click **Add input / channel**. Confirm both dialogs.
+
+For a keyboard and pads, route the keyboard to the melody track and the pad to a **Basic Drum** track. Play each separately. If both arrive on the melody track, check for a broad **Any / Omni** rule. **Omni** accepts every channel from the chosen source.
+
+### Record layers
+
+To play two instruments with the same keys, give both tracks the same input and channel and arm both. To separate the two halves of a split keyboard, configure different transmit channels on the keyboard and match each route to its own channel. Save the project to keep the routes and arm states.
+
+[Back to contents](#contents)
+
+## 15: Recording MIDI and punching in
+
+### Make a first take
+
+1. Check **Transport > Automation Mode > Read**. A track should show **R** for note recording. If it shows **A**, you are set up to write automation.
+2. Arm the destination track or tracks. Set the playhead just before the passage. Choose **Transport > Recording > Recording Settings**.
+3. Choose **Overdub** to keep existing notes. Set **Recording count-in (bars)** and leave punch off for this first take. Press **Record**, play a short phrase, then press **Stop**.
+4. Select the new clip and listen. Note starts retain the timing of the performance. You can undo the take, edit a few notes or quantize just the passage that needs it.
+
+### Replace two bars
+
+Save a copy first. On a MIDI-only destination, **Replace** clears existing material inside the recorded interval, even where you play rests. Disarm any tracks you want to leave untouched.
+
+1. **Shift+drag** the arrangement ruler from the start of the first bar to the start of the bar after the repair. For example, select from bar 5 to bar 7 to replace bars 5 and 6.
+2. Choose **Transport > Recording > Toggle Punch Recording** to turn punch on. In **Recording Settings…**, select **Replace** and verify that punch is checked.
+3. Start before the repair so you can hear the lead-in. Play through the end of the range and stop. Notes held across punch-out end at the boundary.
+4. Listen from one bar before the repair to one bar after it. Return to **Overdub** and clear the time range before your next ordinary take.
+
+### Correct a consistent offset
+
+Record a few evenly spaced taps against the metronome. If they all land about 30 ms late, choose **Transport > Recording > Input Latency…**, select that input and try a positive **30 ms** offset. A negative value moves recorded notes later.
+
+Retest before adjusting again. An offset shifts the whole take. If only some attacks are late, edit those notes individually. Raw audio has a separate correction in [chapter 17](#17-recording-guitar-bass-or-voice).
+
+### Record keyboard expression
+
+In **Recording Settings…**, enable **Record keyboard controllers in automation modes** to capture controller movements, pitch bend or channel pressure. Choose the controller lane, switch to **Touch** and arm the selected track with **A**. Record the expression pass separately, then return to **Read** for notes.
+
+[Back to contents](#contents)
+
+## 16: Drum pads and percussion
+
+### Map a physical kit
+
+1. Click **+ Drums** to create a Basic Drum track. Open **Transport > Devices > Manage Instruments…**, click **Add…** and choose **MIDI drum pad**. For a saved pad, select it and click **Drum kit**.
+2. Enable **Learn from next hit** and strike the kick pad. Check the incoming MIDI channel and note, choose a **LOTRO drum sound** and click **Set mapping**.
+3. Repeat for the snare and hi-hat. Choose **Ignore hit** for a trigger you do not want. A channel-specific mapping takes precedence over **Any channel**. Unmapped hits are ignored.
+4. Use **Save kit…** to keep a named preset. Click **OK**, route the pad to your Basic Drum track and arm it. Test one pad at a time before recording the kit.
+
+### Remap notes already in a song
+
+Choose the Basic Drum track and open **Tracks > Percussion mapping**. Assign each source pitch, save a preset if useful and click **OK**. This changes the notes throughout the track, including their MIDI export pitches. Keep a copy if you also need the original GM drum part.
+
+### Fix short hits and close attacks separately
+
+Composer tries to extend very short drum hits during recording. For an existing passage, use **Compose > Extend short drum hits to 60 ms**. If several different drums should strike together, use **Edit > Align nearby attacks…** instead. See [chapter 11](#11-timing-and-dynamics) for a worked example.
+
+[Back to contents](#contents)
+
+## 17: Recording guitar, bass or voice
+
+### Choose how to keep the performance
+
+Use **Live MIDI** when you want playable notes as you perform. Use **Record audio** when you want to keep the original sound, trim a take or compare translations later. You can record a keyboard and a separate audio input in one pass.
+
+### Connect the instrument
+
+1. Stop playback. Open **Transport > Devices > Manage Instruments…** and choose **Add… > Audio translator**. Select **Guitar**, **Bass** or **Vocal**.
+2. Choose the **Audio input** and **Interface channel (1-based)** carrying the signal. For ADAT, use the channel’s position in the interface’s capture stream. The **MIDI channel** is the channel used for routing inside Composer.
+3. For Live MIDI, adjust **Noise gate (RMS)** if room noise triggers notes or soft notes disappear. Use **Save…** under **Manage profiles** to keep detector settings. Give the input a distinct name when prompted.
+4. Select the instrument in the list and click **Recording mode**. Choose a mode, then use **Recording routes…** to route it to an armed melodic track.
+
+### Check the recording
+
+Play a few notes and check the input level. Record a short take in **Read** mode. After **Stop**, look for a MIDI clip or an audio waveform. A moving meter confirms input activity even if you cannot hear live monitoring.
+
+If the whole waveform arrives late, use a positive **Raw audio correction (ms)** in **Recording mode…** for the next take. Set live MIDI latency separately.
+
+### Check the input before a take
+
+The red **R** shows that Lute is armed. Stop playback and play a few notes. The two bars marked **IN** show the same mono signal before the fader and pan controls.
+
+If **IN** stays dark, check the device, interface channel and input filter. If a different track responds, check the routes in [chapter 14](#14-connecting-and-routing-instruments).
+
+When you play back a take, the labels change to **L** and **R**. Now the meter shows the output of the track. Compare takes as described in [chapter 18](#18-editing-audio-takes).
+
+[Back to contents](#contents)
+
+## 18: Editing audio takes
+
+### Compare two performances
+
+Expand the audio lanes with the lower **+** on the track header. Folding them hides the waveforms while playback continues. Right-click a clip and choose **Mute audio** or **Unmute audio** to hear one take at a time. Muting the whole track silences its MIDI too.
+
+### Align and trim a take
+
+Drag the waveform body horizontally to move it without snapping to the MIDI grid. Drag either edge to trim the source. For exact values, right-click and choose **Align / trim**. Moving the start before zero hides the portion before the song begins.
+
+To keep just the middle of a performance, set the playhead at the first cut, select the waveform and press **S**. Repeat at the second cut. Remove the unwanted fragments with **Delete**. All fragments still refer to the same original WAV.
+
+### Replace a passage without losing the old take
+
+1. Set a punch range and choose **Replace** as in [chapter 15](#15-recording-midi-and-punching-in). Record one audio source per destination. When the new take overlaps audible audio, it starts muted.
+2. Compare both takes, then trim the new one to the passage you want. Right-click the new clip and choose **Apply audio replacement**.
+3. Listen across both cuts. The chosen passage now plays. The old passage remains available as a muted alternative. The surrounding audio, MIDI notes and source WAVs are preserved.
+
+[Back to contents](#contents)
+
+## 19: Translating audio to MIDI
+
+### Choose a source and destination
+
+Right-click a waveform and choose **Translate…** to use its trimmed region and position. For an external PCM WAV, select a melodic track, place the playhead and choose **Transport > Recording > Translate**. Browse to the file and select the channel carrying the instrument.
+
+### Compare the same short passage
+
+Choose an **Analysis profile** such as **Guitar**, **Bass** or **Voice / melody**. Enable **Allow overlapping pitches** for chords. Use a dry recording of one instrument when possible.
+
+**Baseline** gives a starting point for comparison. **Fundamental Recovery + Refined Attacks** helps when the lowest pitch is weak or note starts are hard to locate.
+
+**Basic Pitch (ONNX, original)** uses the original neural method. Try **Basic Pitch (ONNX, latest)** for the newer refinements. Choose **Use bundled** to return to the supplied model. Raise the minimum amplitude cautiously if quiet stray notes appear. A longer minimum note can also remove fast notes you meant to keep.
+
+### Insert and listen
+
+Click **Translate**. Check the detected note count and destination, then click **Insert MIDI clip**. Mute the source waveform and listen for missed attacks, extra notes and octave errors. Undo the insertion before trying another version in the same place. Later changes to the waveform do not move the MIDI clip.
+
+**Need a different track?** The recorded position is fixed in this dialog. To translate the original file elsewhere, select another melodic track, set the playhead and use **Transport > Recording > Translate** to browse for the WAV.
+
+[Back to contents](#contents)
+
+## 20: MIDI control surfaces
+
+### Connect the controls
+
+1. Stop playback and release the faders. Choose **Transport > Devices > MIDI Control Surfaces**. Select the controller’s input and its own feedback output, or choose **None (input only)**. Click **Connect / update**.
+2. Open **Transport > Devices > Surface Profiles**. Match the profile to the hardware mode. X-Touch Compact and Extender use Mackie Control profiles. The nanoKONTROL2 has separate DAW and factory CC profiles.
+3. Give each eight-strip unit a different bank position. For two adjacent units, use positions 1 and 2 for tracks 1 to 8 and 9 to 16. Test one fader and one pan control on each before enabling feedback.
+
+### Assign a control
+
+Open **Transport > Devices > MIDI Learn… > Learn new**. Select the surface and destination. Move the control and select its position message. For a touch-sensitive fader, ignore the separate touch switch. Click **OK**. See [appendix D](#appendix-d-control-surface-reference) for bank and profile settings.
+
+Use **MIDI Surface Layers…** to choose which units control automation. Leave the others on the mixer. Release the controls before changing banks, profiles or layers. If a motor resists your hand, stop and check the pairing.
+
+### Keep a working setup
+
+Choose **Export Surface Configuration…** in **Devices** to back up profiles and learned controls. If a port changes, use **Manage Saved Surfaces… > Reassign / reconnect**. Select that unit’s new input and its own output. Keep identical controllers in their original bank order.
+
+### X-Touch Compact example
+
+**Position 2** puts this unit on tracks 9 to 16 in the first bank. With **Jog by bars** selected, the right encoder moves the playhead one bar at a time.
+
+**Send hardware feedback** is on. Pair the output with this unit so the correct faders move.
+
+For the encoder options and other profiles, see [appendix D](#appendix-d-control-surface-reference).
+
+[Back to contents](#contents)
+
+## 21: Finding LOTRO problems
+
+### Go straight to the passage
+
+Open the **LOTRO** tab or choose **Compose > LOTRO diagnostics**. Double-click an issue, or select it and click **Go to warning** in the sidebar. Play from just before the problem. Fix one cause at a time and check the list again.
+
+### Range and timing
+
+**Outside the playable range.** The pitch remains in the project and can go to MIDI, but LOTRO playback and ABC export omit it. Change instruments, transpose the phrase or select the notes and choose **Compose > Fit notes to LOTRO range**. Listen for jumps where individual notes moved by an octave.
+
+**Short note.** A note lasts less than 60 ms. Drag its right edge or use the drum command in [chapter 16](#16-drum-pads-and-percussion). **Rapid attack** means two distinct starts in the same part are less than 60 ms apart. Align a chord meant to sound together. For two separate hits, increase their spacing.
+
+### Six pitches in a part, 64 voices in the ensemble
+
+A part can have up to six different pitches sounding at once. Shorten an overlapping note, remove a doubling or give a chord tone to another player.
+
+Enable **Workspace > Show total polyphony graph** and click **Peak**. The graph estimates audible voices, including ringing strings and releases. A chord may still be ringing when the next one starts. Thin repeated attacks at the peak and listen again. Moving a note to another part alone will not reduce the total.
+
+[Back to contents](#contents)
+
+## 22: Previewing and exporting LOTRO ABC
+
+### Prepare the parts
+
+Save the project, check **Song Info** and clear any temporary solos. Review range and timing warnings. A recorded waveform needs MIDI notes before it can contribute to ABC. [Chapter 19](#19-translating-audio-to-midi) explains how to translate it.
+
+### Keep the timing you need
+
+Start with **Project > ABC timing mode > Direct authored timing**. If a dense passage sounds uneven after conversion, compare **Organic Single-Stage** and **Organic Multi-Stage 2** in ABC Player. For a project using more than one MIDI port, choose Direct.
+
+**Project > Convert meter map for ABC export** uses the opening meter if its lower number is 4. Otherwise it uses 4/4. It redraws bar lines in the export copy without moving notes in time. Check the accents around each former meter change.
+
+**Project > Convert tempo map for ABC export** expresses tempo changes at the opening BPM. Elapsed time is preserved to the nearest tick before ABC timing adjustments. Notes can fall in different bars. For a song with both kinds of change, enable both conversions.
+
+### Check the result
+
+Choose **Project > Preview in ABC Player**. Read any warnings about omitted notes, dynamics or timing. Listen to the busiest bar and any tempo changes. Use **Project > Configure ABC Player…** if you need to select an external player.
+
+Choose **Project > Export LOTRO ABC**. Save a new .abc file, reopen that file in ABC Player and test it in LOTRO before rehearsal.
+
+[Back to contents](#contents)
+
+## 23: MIDI, WAV and playback timing
+
+### Choose what the other musician needs
+
+| Send this | When the other musician wants to |
 | --- | --- |
-| Click empty space with Draw on | Create a note at the snapped position. |
-| F4 + click empty space with Draw off | Place a note without entering Draw mode. |
-| Click a note; Ctrl+click more notes | Select / toggle notes. |
-| Shift+drag empty area | Marquee-select notes. |
-| Drag note body / right edge | Move pitch or time / resize duration. |
-| Right-click a note | Remove that note. |
-| Shift+click overlapping notes | Cycle through exactly coincident notes. |
-| Ctrl+wheel / Shift+wheel | Pointer-centered zoom / horizontal scroll. |
+| Composer project | Edit the arrangement, clips, routing and automation. |
+| MIDI file | Work on the notes in another music program. |
+| LOTRO ABC file | Play the arranged parts in the game. |
+| Stereo WAV file | Hear a recording of the synthesized arrangement. |
 
-The normal wheel changes piano register. Move a note near the viewport edge to autoscroll. Selected notes display pitch, time, duration and velocity. Drag velocity bars or edit the velocity value; multi-note edits apply a relative delta, clamped to 1-127.
+### Exchange notes with another editor
 
-### Edit several parts
+Choose **Project > Export MIDI…** and save a new .mid file. Check **GM** programs first. Supported notes, tempo and meter events, controllers and port assignments travel with the file. A player that ignores MIDI port information may combine parts that use the same channel on different ports.
 
-Enable All parts and use Parts… to choose Editable, Ghost or Hidden for tracks overlapping the current clip. Ghosts are read-only; muted/solo-excluded tracks may appear as ghosts. The active part remains editable. New notes and ordinary Ctrl+V paste into the active clip.
+For a quick check, import the MIDI as a new project and compare the beginning, a tempo change and the ending. Keep the .cmpsr for further arrangement work.
 
-Use Edit > Paste notes across original tracks to preserve the source track identities and relative timing of a copied multi-track selection. Missing source tracks cause the command to stop instead of guessing destinations. Edit > Fit visible note pitches frames the current visible notes.
+### Render the synthesized mix
 
-### Playable pitch range
+Choose the sound source you want, then **Project > Render WAV**. Leave a few seconds for the last chord to decay. Composer renders 44.1 kHz, 16-bit stereo audio with the current synth, mix and automation. Listen to the end of the saved file before sharing it.
 
-Workspace > Show LOTRO playable range indicates which pitches the selected instrument can play. Out-of-range notes are still editable and exported to MIDI, but skipped by LOTRO preview/export. Compose > Fit notes to LOTRO range octave-folds the selection (or current clip) into the playable range. Check the musical result before exporting.
+**Recorded waveforms play separately.** The WAV render contains the synthesized parts. It omits the original audio takes you hear in the timeline. To keep those recordings with the song, collect the project audio as described in [chapter 24](#24-saving-moving-and-recovering-projects).
 
-## 05 | Arrange and organize clips
+### Correct delayed LOTRO samples
 
-### Editing clips
+If an instrument sounds late even though its notes line up, try **Edit > Options… > Sample timing > Correct LOTRO sample onsets**. Compare the same passage with the option off and on. It advances known slow attacks for LOTRO playback, WAV and ABC where the timing allows. The written starts and note ends stay unchanged.
 
-A clip is a movable time container for editable notes. It has a start/end and its own notes; silence at its edges is permitted. Double-click an empty arrangement lane to create a clip.
+Leave **Also apply to MIDI export** off for ordinary MIDI exchange. Enable it only when the destination uses the corresponding LOTRO sounds.
 
-| Action | How to do it |
+[Back to contents](#contents)
+
+## 24: Saving, moving and recovering projects
+
+### Protect the working copy
+
+Use **Ctrl+S** for the current project and **Project > Save as…** for a separate version. A star in the title means you have unsaved changes. Wait for saving to finish before closing Composer. If a file changed outside Composer, save your work under a new name before comparing the two copies.
+
+Under **Edit > Options… > Saving & recovery**, the defaults are a recovery snapshot every 60 seconds and five previous project versions. Autosave pauses during recording. A snapshot helps after a crash. A backup lets you return to an earlier saved arrangement.
+
+### Move a project containing recordings
+
+1. Save the song. An audio clip points to a WAV on disk. Copying the .cmpsr alone can leave the waveforms unavailable on another computer.
+2. Choose **Transport > Recording > Collect Project Audio…** and select a parent folder. Composer creates a separate project copy with its referenced audio. Your open project stays where it was.
+3. Move the entire new folder, including **ComposerAudio**. Open the copied .cmpsr and play a take before removing any old copies.
+
+If a source has already moved, open **Transport > Recording > Manage Audio Sources**. Select the missing recording, choose **Relink selected…** and locate the original WAV. Check the affected clips, then save.
+
+### Recover the right version
+
+**After a crash**, choose **Project > Recover autosave…** and inspect the available snapshots. **After an unwanted save**, choose **Project > Restore project backup…** and select an older version. Both open an unsaved copy. Use **Save as…** with a new name before comparing it with the existing file.
+
+**After an interrupted recording**, select a melodic track and open **Transport > Recording > Recording Library**. Use **Recover copy…** for a recoverable take. Check its position at the cursor. **Archive / restore** hides or restores a take in the selectors while leaving its file on disk.
+
+[Back to contents](#contents)
+
+## 25: Troubleshooting
+
+### The song is silent
+
+Open the example composition and try **Transport > SoundFonts > Use GM Synth**. If it plays, check the installed LOTRO bank. If only one track is silent, check the track and bus mutes, other solo buttons, level and volume automation. For an audio take, check the clip’s mute state and source file.
+
+### I hear the same part twice
+
+Mute the waveform after translating it. If the doubling remains, look for a second MIDI clip on the same track. For live input, check whether more than one armed track listens to the same device through **Any / Omni**.
+
+### Record gives me a curve or an empty take
+
+Return to **Transport > Automation Mode > Read** and arm the intended track with **R**. Check the source and channel in **MIDI Recording Routes**. Clear an old punch range. If a pad is silent, confirm its mapping and Basic Drum destination. For a missing device, try **Transport > Devices > Restore Saved Devices**.
+
+### The exported song sounds different
+
+Check the selected **GM** and **LOTRO** instruments, the mute and solo states and the ABC warnings. ABC approximates volume changes at note starts and keeps the initial pan. A fade during a long held note may sound different. Use the WAV render to share the synthesized performance.
+
+### A pane is gone or playback stops when I edit
+
+Choose **Workspace > Restore all panes** and check **Show Stats / Song Info sidebar**. To keep hearing a passage while changing notes, open **Edit > Options… > Editing & meters** and enable **Keep playback running during note edits and REL fader changes**. A sustained note may sound again when playback refreshes.
+
+### A long session is using a lot of memory
+
+Try **Transport > Audio Meters > Velocity**. Stop playback, wait for recording or export to finish, then choose **Transport > Release Idle Resources**. The sounds reload on demand. If memory keeps climbing, use **Help > Memory diagnostics…** to compare readings before and after the same passage.
+
+[Back to contents](#contents)
+
+## Appendix A. Default shortcuts
+
+| Area | Action | Default |
+| --- | --- | --- |
+| Project | Save | Ctrl+S |
+| Project | Undo / redo | Ctrl+Z / Ctrl+Y |
+| Transport | Play or pause | Space |
+| Transport | Add marker | M |
+| Transport | Current or previous bar / next bar | Ctrl+Home / Ctrl+End |
+| Transport | Back or forward five bars | Ctrl+Left / Right |
+| Transport | Back or forward ten bars | Ctrl+Shift+Left / Right |
+| View | Zoom / scroll horizontally | Ctrl+wheel / Shift+wheel |
+| Ruler | Select a time range | Shift+drag |
+| Clips | Toggle one / select a range | Ctrl+click / Shift+click |
+| Clips | Copy by dragging / slip contents | Ctrl+drag / Alt+drag |
+| Clips | Resize nearer edge | Shift+drag |
+| Clips | Copy / paste clips | Ctrl+Shift+C / Ctrl+Shift+V |
+| Clips | Split at playhead | S |
+| Piano Roll | Place one note with Draw off | F4+click |
+| Piano Roll | Select all in the editing area | Ctrl+A |
+| Piano Roll | Add or remove one note | Ctrl+click |
+| Piano Roll | Cycle overlapping notes | Shift+click |
+| Piano Roll | Draw a selection box / add to it | Shift+drag / Ctrl+Shift+drag |
+| Piano Roll | Copy / paste notes | Ctrl+C / Ctrl+V |
+| Piano Roll | Remove one note | Right-click |
+| Selection | Delete selected notes or clip | Delete |
+
+### Change a shortcut
+
+Choose **Edit > Options… > Shortcuts** and click the current binding. Hold the keys and perform the click, drag or wheel gesture in the capture area. For a keyboard command, release the keys to accept. Review any conflicts.
+
+**Esc** cancels capture. **Space** alone clears a binding in this window. To assign it as a command, type **SPACE** in the text field and click **Apply typed**.
+
+[Back to contents](#contents)
+
+## Appendix B. LOTRO instrument ranges
+
+The Piano Roll uses sounding pitches. Middle C is **C4** (MIDI 60). Turn on **Workspace > Show LOTRO playable range** to see which pitches the active part can use. The endpoints below are inclusive.
+
+| LOTRO instrument | Roll range | MIDI |
+| --- | --- | --- |
+| Basic Theorbo | C1 to C4 | 24 to 60 |
+| Basic Harp, Misty Mountain Harp | C2 to C5 | 36 to 72 |
+| Basic Lute, Lute of Ages | C2 to C5 | 36 to 72 |
+| Basic, Brusque and Lonely Mountain Bassoons | C2 to C5 | 36 to 72 |
+| Basic Horn | C2 to C5 | 36 to 72 |
+| Basic Cowbell, Moor Cowbell, Basic Drum | C2 to C5 | 36 to 72 |
+| Basic Bagpipe, Basic Clarinet | C3 to C6 | 48 to 84 |
+| Bardic, Basic, Lonely Mountain and Sprightly Fiddles | C3 to C6 | 48 to 84 |
+| Traveller’s Trusty Fiddle | C3 to C6 | 48 to 84 |
+| Student’s Fiddle, effects | C3 to D3 | 48 to 50 |
+| Student’s Fiddle, pitched notes | G3 to C6 | 55 to 84 |
+| Basic Flute, Basic Pibgorn | C4 to C7 | 60 to 96 |
+| Jaunty Hand-knells | C5 to C8 | 72 to 108 |
+
+### Check exceptions by ear
+
+**Student’s Fiddle** has a gap between its effects and pitched notes. For **Basic Drum**, a key selects a hit. Check the drum names beside the roll or in the mapping window. The assigned sounds matter more than octave numbers.
+
+### Preserve the shape of the melody
+
+If a whole line is too low, try **Clips > Transpose clip…** and raise it by 12 semitones. If only one or two notes fall outside the range, select just those notes and try **Compose > Fit notes to LOTRO range**. Compare the interval before and after each changed note.
+
+[Back to contents](#contents)
+
+## Appendix C. Files and musical terms
+
+| File or folder | What to keep it for |
 | --- | --- |
-| Move | Drag the clip horizontally or to a different track. |
-| Copy | Ctrl+drag; source remains independent. |
-| Resize without retiming | Shift+drag from the nearer left/right edge; existing notes are protected. |
-| Slip | Alt+drag to shift notes within unchanged clip boundaries. |
-| Split | Seek inside the clip; Clips > Split at cursor (S). |
-| Merge | Clips > Merge with next clip; gaps and absolute notes are retained. |
-| Stretch | Clips > Stretch clip; scales note starts and durations. |
-| Duplicate | Clips > Duplicate clip. |
+| .cmpsr | The editable song, including references to audio takes. |
+| .cmpsr.backups | Earlier saved versions beside the project. |
+| ComposerAudio | Recordings in a collected project folder. |
+| .mid or .midi | Notes and performance data for MIDI programs. |
+| .abc | Parts for LOTRO and ABC Player. |
+| .wav | A recorded audio source or a rendered stereo mix. |
+| .sf2 | A SoundFont containing instrument sounds. |
+| .mphrase | A phrase exchanged between libraries. |
+| .cmpsurface | Saved control surface profiles and learned mappings. |
+| .mstudio | An earlier Composer project. Open and save a copy. |
+| .msx | A Maestro project. Keep the original source MIDI with it. |
 
-Splitting through a note creates two attacks. Resize differs from stretch: resize changes the container, stretch changes the rhythm. Transpose notes using Clips > Transpose clip or Tracks > Transpose track; out-of-MIDI-range shifts are rejected.
+### Reading the editor
 
-### Multi-clip selections and groups
+**Track** One instrument’s lane in the arrangement and its matching mixer strip. A track can contain many clips. A **clip** is a section you can move, copy or split. A **take** is one recorded performance.
 
-Ctrl+click toggles clips; Shift+click selects a time-and-track rectangle from the active clip. Moving, copying and deleting maintain offsets. Ctrl+Shift+C copies, Ctrl+Shift+V pastes at the cursor. If you paste from an original source lane, Composer preserves source-lane positions; selecting another lane intentionally shifts the group.
+**Playhead** The vertical line showing where playback or a time-based edit begins. A **marker** gives a name to a position you want to revisit.
 
-Use Clips > Group selected clips to save a named group in the project. Clicking a member selects the group; select it by name with Select clip group. Ungroup removes the membership without deleting notes. Single-clip commands still operate on the active clip.
+**Attack** The moment a note starts. **Velocity** describes how strongly it starts. **Duration** is the length of the written note. A sounding string may continue past its end.
 
-## 06 | Time, snap and transport
+**Automation** A series of changes over time, such as a fade or pan movement. **CC** means MIDI continuous controller. CC7 controls volume and CC10 controls pan.
 
-### Navigate and set the grid
+**Polyphony** The number of pitches or voices sounding together. A single part’s written pitches and the ensemble’s audible voices are counted separately.
 
-The arrangement and roll share a 960 PPQ musical timeline. Snap fractions divide the **current measure**, not a fixed whole note: 1/12 creates twelve subdivisions in any meter. At distant zoom levels only some lines may be visible. Draw, resize, quantize, seek and insert automation use this grid.
+[Back to contents](#contents)
 
-- Click/drag a time ruler to seek; playback pauses during scrubbing and resumes when released if it was playing.
-- Enable Follow to keep the playhead in view. Ctrl+wheel zooms around the pointer; Shift+wheel scrolls horizontally.
-- Ctrl+Home goes to current/previous bar start; Ctrl+End to the next bar. Ctrl+Left/Right jump five bars, and Ctrl+Shift+Left/Right ten. Marker and loop commands are also available through Transport.
+## Appendix D. Control surface reference
 
-### Tempo and meter maps
+Start under **Transport > Devices > Surface Profiles**. Choose the mode that the hardware is actually sending. Open **MIDI Monitor** in the same menu to see which messages arrive as you move a single control.
 
-Set tempo or meter at the playhead using the toolbar. Transport > Tempo map and Meter map list changes, go to their positions, edit or delete later events. The initial tempo/meter is required. Mid-measure meter changes close a short measure and start a new one.
-
-Tempo and meter changes are written to the native project and MIDI. LOTRO ABC has restrictions; see chapter 15 before exporting.
-
-### Time ranges, loop and click
-
-Shift+drag the arrangement ruler selects a snapped time range without moving the playhead. Transport > Set time range also accepts exact ticks; Clear time range removes it. Edit > Select notes in time range selects intersecting notes. Clips > Erase selected track time range deletes only the intersection, preserving crossing tails.
-
-Use Transport > Toggle clip loop to practice a clip. Enable Metronome during playback and set Count-in (0-2 bars) if desired. Recording has its own count-in setting; click sounds are not exported.
-
-## 07 | Compose and reuse musical ideas
-
-### Chords and scales
-
-Compose > Insert chord at cursor offers major, minor, diminished, augmented, suspended, seventh and power chord choices, with root, duration, inversions and arpeggio patterns. The root list reflects the assigned LOTRO instrument's playable range.
-
-Compose > Insert chord progression supports editable diatonic degrees (1-7), major or natural minor, triads/sevenths, close voice leading and block/arpeggiated patterns of 1, 1/2 or 1/4 measure. It inserts one undoable clip at the next matching grid boundary.
-
-Use Compose > Scale guide to highlight helpful pitches without changing notes. Fit pitches to scale actually rewrites chosen notes to nearby scale pitches.
-
-### Phrases and patterns
-
-Save clip as phrase captures the full clip including silence; Save selected notes as phrase captures selected notes from one track, trimmed to their range. Choose the project, personal library or both. Open Compose > Phrase library to search, filter, preview, insert, repeat, transpose, rename, duplicate, copy between libraries, exchange .mphrase files or remove entries.
-
-Project phrases travel inside .cmpsr. Personal phrases persist in ~/.maestro-studio/phrases and can be backed up independently; personal-library edits are not part of project undo.
-
-### Musical transforms
-
-Use the selection, or active clip when no notes are selected. Scale velocities changes written velocity. Velocity ramp applies an absolute or percentage ramp by onset time. Gate note lengths adjusts durations without changing attacks. Swing grid attacks moves exact offbeat subdivisions without compounding already off-grid notes.
-
-Humanize notes preserves simultaneous attacks by default. Independent-note timing is optional. For LOTRO, timing variation of zero is safest when adding velocity variation; check short-note and rapid-attack diagnostics after any rhythmic edit.
-
-## 08 | Tracks, instruments and routing
-
-### Choose the right instrument
-
-Add a track through Tracks > Add LOTRO instrument or the arrangement toolbar; use the GM-drum option for standard percussion. Name, color, mute, solo and arm are linked between the arrangement and console. The LOTRO instrument selects the game patch/range; the GM program is independent for ordinary MIDI export. Imported unmatched GM programs receive a suggested LOTRO assignment.
-
-The mixer and arrangement share track ordinals, not raw MIDI channels. Composer supports up to 64 independent tracks across logical MIDI ports. Each port provides 15 melodic channels plus one percussion channel; more ports use additional synthesizers. MIDI exports include port metadata, which some players ignore.
-
-### Manage tracks
-
-Right-click a track header for rename, duplicate, transpose, color, reordering and other track actions. Drag its number to reorder lanes and mixer strips together. Use the +/- beside track numbers to fold/expand rows. Hover or use the pinned header to distinguish tracks. Duplicate tracks have independent notes.
-
-The Stats panel reports the song duration, counts, active track pitch and velocity ranges and diagnostic count. The optional track meter shows distinct written simultaneous pitches, not audible sample tails.
-
-### Percussion mapping
-
-Tracks > Percussion mapping lists used pitches in a Basic Drum track and lets you map them to playable LOTRO drum names. Apply rewrites notes as an undoable project edit. Load, save or delete named presets; only matching source pitches are substituted. GM drum pitches change in MIDI export too, so retain a project copy before remapping.
-
-> A 64-track project is not a promise of 64 audible game voices. LOTRO timing and voice limits are separate from Composer's track count.
-
-## 09 | Mix with confidence
-
-### LEVEL versus REL
-
-<!-- diagram: faders -->
-
-- **LEVEL (gray):** conventional CC7 track level or master gain. Changes playback and export loudness without rewriting notes. Pan uses CC10. Drag the pan knob vertically; double-click to center (64).
-- **REL (green):** scales actual written note velocities in proportion to the chosen peak, preserving timing, pitch and CC7. The same immutable baseline is used throughout a gesture; one gesture is one undo step. Empty tracks have nothing to scale. Master REL includes muted tracks.
-- **Mute / Solo / Arm:** M excludes a track; S isolates selected solo tracks; R arms one track for recording. M/S change what plays and exports. Record arm does not alter notes by itself.
-
-Use Tracks > Toggle selected track Level / REL or Toggle master Level / REL, or click the fader mode. Return to LEVEL to adjust gain without changing written velocities.
-
-### Mixer buses
-
-Tracks > Create mixer bus, Assign track to bus and Manage mixer buses make named group controls. Each track routes directly to master or through one logical bus; bus level, mute and solo combine with track/master settings in playback and exports. Buses are gain groups, not audio FX channels.
-
-### Choose a meter mode
-
-Transport > Audio output / meters offers Normal MIDI (velocity meters), PCM master stereo, or PCM per-track + master. MIDI meters display attacks/velocity, not audio dBFS. PCM measures post-level/pan stereo peak and RMS; isolated per-track PCM supports up to 16 tracks. Use normal MIDI or master PCM for larger songs. Edit > Options includes velocity peak-hold and sustained-attack display.
-
-If normal playback stops but memory remains high, stop and use Transport > Release idle audio resources. Instruments reload when needed.
-
-## 10 | Automation curves and recording
-
-### Edit lanes by hand
-
-The Automation toggle after the GM / LOTRO selectors shows or hides controller controls without changing existing data, write mode or surface layers. Choose a controller lane (e.g. Volume CC7, Pan CC10, Modulation CC1, Expression, pitch bend or channel pressure).
-
-Automation is track-wide at **absolute song time**, not attached to a clip. In All parts, choose the editable target track in the controller selector; other curves are dim references. Click to add or change a snapped point, drag horizontally/vertically, and right-click a handle to remove it. Collisions are rejected. Choose Step, Linear or Smooth interpolation; the mixer baseline supplies the initial value until an explicit point/curve applies.
-
-### Write with a control surface
-
-Use Transport > MIDI surface layers to enable automation for specific connected devices. Stop and release faders before switching. Each automation-layer strip edits the chosen controller (CC7 if Velocity is selected), while pan/master keep their mixer assignments. The ordinary mixer remains in LEVEL/REL.
-
-| Mode | Behavior during playback |
+| Controller or mode | Default assignments |
 | --- | --- |
-| Read | Follow the authored curve; no write pass. |
-| Write | Overwrite the selected lane from playback start on active automation-layer faders. |
-| Touch | Write after movement until release; inactivity substitutes for touch on non-touch faders. |
-| Latch | Start writing after movement; hold the value until stop. |
+| X-Touch strips | Eight faders control tracks. Turn a knob to pan. |
+| X-Touch in Mackie Control | Push the pan knob to center. Select chooses a track. |
+| Compact right encoder | Notes 46 and 47 move back and forward by bank. |
+| Compact navigation | Notes 48 and 49 move one track at a time. |
+| Extender display | Track names, colors and MIDI activity with feedback. |
+| nanoKONTROL2 DAW | Pitch-bend faders, relative pan and transport buttons. |
+| nanoKONTROL2 factory CC | CC0 to 7 for faders, CC16 to 23 for pan. |
+| Factory CC strip buttons | CC32 to 39 solo, CC48 to 55 mute, CC64 to 71 arm. |
+| Factory CC transport | CC41 play, CC42 stop, CC45 record, CC43 home. |
+| Factory CC bank buttons | CC58 previous bank, CC59 next bank. |
 
-Move a layer fader while stopped to add a point at the cursor. During playback disable clip loop for a write pass, then Stop, inspect the curve and return to Read. Each pass is undoable and preserves later points outside the pass. A gold indicator warns about active writing/layers even if the controls are hidden.
+### Change what the controls follow
 
-Extender automation motors are intentionally silent while Touch/Latch/Write playback or controller capture is active. Feedback resumes when stopped or in Read. Never force a motorized fader against resistance.
+For the Compact, choose **Jog by bars** or **Jog by beats** in the profile to change the right encoder’s action. The bank controls move the configured group of strips together. A saved unit that is disconnected still reserves its position.
 
-## 11 | Record from a MIDI keyboard
+In **MIDI Learn**, track slot 0 follows the selected track. A fixed slot keeps its track number. A strip set to follow the device bank moves when you change banks.
 
-### Connect and make a take
+### If a fader jumps or appears to do nothing
 
-1. Plug in and power on the musical keyboard. Use Transport > Connect MIDI keyboard and select the actual input port. Connect control surfaces separately; do not route a mixer as a piano.
-2. Select one track, choose its LOTRO/GM sound, and arm it (R). Verify a single track is armed.
-3. Position the playhead with the ruler; set Transport > Recording settings. Choose Overdub by default, optionally count in, and confirm no unintended punch range.
-4. Press Record in the transport, play a short phrase including a held note, then Stop. Composer creates a new editable clip and closes held notes. Recorded onsets and durations are not quantized automatically.
-5. Play the result and check timing, pitches and velocity. Use Edit > Quantize selection / clip only if wanted. Undo removes the take.
+A nonmotorized fader may need to reach the current value before it takes control. Move it slowly across the on-screen position. For a motorized fader, check that the feedback output belongs to the same physical unit.
 
-### Recording settings
+If the monitor shows a pitch-bend value wrapping from 16383 to 0 halfway through a smooth sweep, choose the signed ALSA option for that input. Keep the normal encoding when the value rises steadily from 0 to 16383.
 
-- **Overdub:** retains existing notes. **Replace:** removes previous notes only within the actual recorded interval on the armed track, retaining tails outside it.
-- **Punch:** select a ruler range, then Toggle punch recording. The take accepts onsets within the range; held notes end at punch-out. Count-in and latency compensation are separately configurable.
-- **Latency compensation:** positive values place incoming notes earlier; use a short measured recording to calibrate rather than guessing. Playback count-in is separate from the recording count-in.
-- **Record MIDI automation:** optionally capture supported controllers and learned surface movements on the armed track. Live CC64 sustain becomes extended written note durations; imported CC64 automation remains an editable controller stream.
+[Back to contents](#contents)
 
-Recording targets one armed track; the non-punch take runs at least 16 initial-meter bars or to the song end, whichever is later. Loop is disabled during recording. For missing input, use MIDI monitor and Restore saved MIDI connections; verify the actual input device.
+## Appendix E. Running a development build
 
-## 12 | Connect MIDI control surfaces
+### Start from an extracted archive
 
-### Configure safely
+A developer archive needs a desktop Java runtime, version 21 or later. Extract all the files together. A native installation already has its own runtime.
 
-1. Open Transport > MIDI control surfaces. Connect each actual input, and explicitly pair its own physical output for feedback. Start with feedback disabled if uncertain.
-2. Open Transport > MIDI surface profiles. Select the hardware mode, not just the product name. Supported presets: X-Touch Compact (MC), X-Touch Extender (MC), nanoKONTROL2 (DAW or factory channel-1 CC). Use Custom MIDI Learn for other modes.
-3. Assign each eight-strip device a different bank position. Select unsigned pitch-bend input for ordinary systems, or signed ALSA wrap only when the device/driver actually sends that encoding.
-4. Enable feedback only with a confirmed pairing. Extender labels, colors and velocity activity can be configured separately; they are not audio meters.
-5. Verify one fader at a time, then the bank behavior. Stop playback and release every held fader before changing layer, mode or bank.
+**Windows** Open the extracted folder and double-click **Start Composer.bat**.
 
-### Learn your own mappings
+**Linux or macOS** Open a terminal in the extracted directory and run `bash start-composer.sh`.
 
-Transport > MIDI learn maps a stable port/channel/message to a target. Choose selected track, fixed track number, or Follow device bank with a strip 1-8. Learn fader/knob or button actions, transport, bar/marker navigation, Level/REL, automation layers, and automation Read/Write/Touch/Latch. Check for source collisions.
+If the archive contains **Composer.jar**, you can also open a terminal in its directory and run `java -jar Composer.jar`.
 
-Profiles take precedence over most learned mappings unless custom override is enabled; explicitly learned automation layer/mode and Compact bank-button bindings take priority. Disabling a profile restores its learned mappings, not deletes them.
+### Build from a source checkout
 
-### Retain your setup
+Use a full JDK 21 and Maven. Open a terminal in the project folder that contains **pom.xml**. Run the following commands one at a time.
 
-Transport > Export surface configuration writes a .cmpsurface backup of profiles and learned mappings. Import validates and replaces them after confirmation. Physical connections/output pairing are not imported. Restore saved MIDI connections retries exact endpoints; Composer never guesses changed device identities.
+1. Run `mvn -version` and confirm Maven is using JDK 21.
+2. Run `mvn clean test package`. Wait for the tests and packaging to finish successfully.
+3. Run `java -jar target/Composer.jar`. Open **Help > About Composer** and check the version before opening a copy of an important project.
 
-### Reassign or remove old device IDs
+### Check the build on your system
 
-Stop playback and release faders. Open Transport > Manage saved surfaces. Select the missing or old ID and choose Reassign / reconnect. Explicitly select the current input of the same controller and its own feedback output (or None). Confirm to move the bank, profile, custom mappings and display options, including cross-surface layer commands. Existing destination settings are replaced only after an explicit warning; a failed connection leaves the saved setup intact.
+Open the example composition and test playback. Save a copy, close and reopen it, then preview the ABC. If you use hardware, test a short recording and check the assigned inputs before a longer session.
 
-Choose Forget saved surface only to permanently remove its profile, mappings (including commands targeting it), display options and remembered endpoints, freeing its bank. Export a backup first. Never guess a feedback output, especially with identical controllers.
+### Report a problem
 
-## 13 | Hardware reference and safe automation
+Include the version from **About Composer**, your operating system, the sound source and any device models. Give the shortest sequence of steps that reproduces the problem. Describe what you expected, what happened and the exact wording of any message.
 
-| Surface mode | Main assignments |
-| --- | --- |
-| X-Touch Compact / Extender (MC) | 8 faders = Level/REL or automation target; V-Pot = pan, push = center; Select = track; Rec/Solo/Mute = arm/solo/mute. Compact includes master, transport and bank/channel controls. |
-| Compact right encoders | Notes 46/47: previous/next bank by default, or backwards/forwards beat or bar jog. Notes 48/49: channel steps. Layer A/B default to previous/next bank; verify on hardware. |
-| Extender | Two display rows show compact track name and track number/level. R indicates REL, A automation. Colors/lights/velocity feedback depend on paired output and supported firmware. |
-| nanoKONTROL2 DAW | Bend faders, relative pan, record/solo/mute, transport and bank commands. No motor feedback. |
-| nanoKONTROL2 factory CC | CC0-7 faders; CC16-23 pan; CC32-39 solo; CC48-55 mute; CC64-71 arm; CC41/42/45 play/stop/record; CC43 home; CC58/59 bank. |
+For timing problems, identify the track, bar, tempo and meter. For a recording issue, include the recording mode, input route and latency setting. A small test project or cropped screenshot is usually enough. Remove private paths and unrelated material before sharing.
 
-Shared banking moves by the configured group width (e.g. 16 for two adjacent eight-strip devices); channel steps move by one. Disconnected configured devices reserve positions until reassigned or forgotten. Empty strips clear feedback. Nonmotor absolute faders use pickup: reach/cross the current value after a bank/layer/track/mode switch before editing.
-
-### Test a write pass
-
-Select Modulation CC1, put just one surface in Automation via MIDI surface layers, and move a strip while stopped. A point should appear on its track. Change to Touch, play, move slowly then release, stop and return to Read. Inspect the curve and undo if unwanted. Repeat with Volume only on a test copy.
-
-Under Transport > MIDI monitor, the Automation fader trace can show input and outgoing feedback. Extender automation fader position output should be absent throughout an active Touch/Latch/Write pass. Sustained gaps/resistance should be reported; do not force the hardware or change firmware as part of the test.
-
-## 14 | Prepare a LOTRO composition
-
-### Understand the diagnostics
-
-Open the LOTRO sidebar tab or Compose > LOTRO diagnostics. Filter issues, double-click one or use Go to warning to seek and select relevant notes. Enable the total polyphony graph under Workspace, then use Peak to jump to the busiest part.
-
-| Warning | Meaning / what to do |
-| --- | --- |
-| Range | The assigned instrument cannot play that pitch. Transpose, fit to range or choose another instrument. |
-| Chord limit | More than six overlapping playable pitches in one part. Thin or redistribute the chord. |
-| Audible voices | The estimated total exceeds the game limit of 64. Reduce dense overlapping parts and one-shot attacks. |
-| Short note / rapid attack | Note duration or spacing is below about 60 ms, allowing only tick-rounding uncertainty. Lengthen or simplify the rhythm. |
-
-The per-track meter counts distinct written pitches, but the total graph estimates voices including natural plucked sample tails, repeated attacks and sustained release. Muted/solo-excluded and zero-level notes are excluded. This is not a live audio voice counter or a guarantee of in-game results after export adaptation.
-
-### Hear the actual instrument
-
-With the verified generated LOTRO SF2, harps, lutes, theorbo and other one-shot instruments ring out to their sample ends; supported sustained winds/fiddles respect written lengths. Explicit Stop, seek, mute or solo can silence ring-out. Other custom SoundFonts and General MIDI can behave differently. Do not lengthen written notes solely to simulate an existing sample tail.
-
-Review instrument choices, dynamics, percussion mapping, tempo/meter and the warning list. Listen to the exported arrangement in ABC Player and ultimately in the game.
-
-## 15 | Export and preview
-
-### Save first, export a copy
-
-| Format | Use it for |
-| --- | --- |
-| .cmpsr | Editable Composer project; save before export. |
-| MIDI (.mid) | Exchange with other music programs; preserves supported note, tempo, meter, controller and port events. |
-| LOTRO ABC (.abc) | Game-oriented annotated parts; adapts timings/pitches/dynamics in a separate export copy. |
-| WAV (.wav) | Offline 44.1 kHz, 16-bit stereo audio from the current synth, including audible mix/automation; choose tail length (0-60 s). |
-
-Open Project > Export MIDI, Export LOTRO ABC or Render WAV. Review warnings, confirm only if acceptable and choose a new destination. Export honors mute/solo, mixer and instrument assignments; originals are protected.
-
-### ABC timing modes
-
-Project > ABC timing mode: Direct authored is the default and preserves positions as closely as possible; Single-stage organic and Multi-stage 2 organic apply retained Maestro optimizers to a temporary copy. Multi-stage 2 can help dense/irregular rhythms but results vary. Organic modes require a single logical MIDI port; use Direct for multi-port songs. In all modes, inspect warning dialogs for adaptations, omitted/merged notes, percussion and expressive data.
-
-ABC currently requires a single time signature with denominator 4. If the song has several tempos, enable Project > Convert tempo map for ABC export to convert elapsed timing to constant initial BPM in the export copy; bar positions can change. Mixed meters are still unsupported. Dynamics are discrete; volume automation is approximated at attacks and only initial pan is retained. Expressive controllers may be omitted. MIDI/project data stay unchanged.
-
-### Preview
-
-Project > Preview in ABC Player prepares the same adapted snapshot and warning dialog, pauses Composer and opens the player. Project > Configure ABC Player accepts an executable or JAR path; empty uses the bundled player. Verify player/device output and test the ABC in LOTRO before relying on it.
-
-## 16 | Import existing music and migrate
-
-### MIDI or ABC
-
-Project > Import MIDI / ABC opens a file with warnings. Choose New project to start with the imported content or Append tracks to retain the current tempo/meter. A suggested LOTRO instrument may not match the original musical intent. Check all parts and save a separate .cmpsr.
-
-Type 0 and Type 1 PPQ MIDI are supported, with independent channel/track lanes rescaled to 960 PPQ, port and tempo/meter maps, supported CC, pitch bend and channel-pressure data. This is not a byte-for-byte MIDI editor: SMPTE timebase, sysex, unsupported controllers/metadata, parameter streams and some program changes are rejected or warned about. More than 64 imported tracks fails rather than dropping tracks. Overlapping same-pitch notes may be affected by MIDI note-off semantics.
-
-### Maestro MSX migration
-
-Project > Migrate Maestro MSX imports MIDI-backed projects through the original engine, retaining rendered part assignments, instrument choices and authored ABC edits in a reviewed ABC snapshot. It is **not** a lossless conversion of internal Maestro editor settings.
-
-Keep the original MIDI alongside the MSX if its previous path is unavailable. For ABC-backed MSX, export the edited ABC from Maestro and import that. Review warnings and compare timing/range/dynamics. Keep the legacy editor available for unsupported workflows.
-
-### Open from the desktop
-
-Only .cmpsr is registered by native installers. Legacy .mstudio files still open in Project > Open Composer project. Save as .cmpsr to create a new file. Drop one supported file onto an editing canvas or pass one path to the app launcher; MIDI, ABC and MSX route through import and retain warnings. No MIDI/ABC/MSX system associations are changed by installation.
-
-## 17 | Save, protect and recover projects
-
-### Native saves and recent files
-
-Use Project > Save (Ctrl+S) or Save as. The current COMPOSER/7 project format reads earlier .cmpsr / .mstudio projects; old releases may not read new files. Save a copy before upgrading. A star in the title means unsaved edits.
-
-Normal Save captures consistent bytes and writes in the background, keeping later edits dirty. Composer refuses to switch or exit during a pending manual save; wait for completion. Imported sources are protected. Concurrent external modification or an unsupported atomic replacement filesystem causes an error rather than destroying the earlier file; reopen or Save as elsewhere. Keep independent backups regardless.
-
-### Saving & recovery settings
-
-Edit > Options > Saving & recovery: default autosave every 60 seconds, 5 retained previous versions, recovery offered at startup. Zero disables the corresponding automatic behavior. Autosave skips recording. Native project backup folders sit beside the project, e.g. Song.cmpsr.backups. Project > Recent projects remembers up to 12 successful opens/saves.
-
-### Recover without overwriting
-
-- Project > Recover autosave lists inactive session snapshots, with original path (when available) and a composition preview. Open a recovery as an unsaved copy, then Save as a new name. Active sessions are excluded. Discard an obsolete snapshot only when sure.
-- Project > Restore project backup previews previous versions of the selected/current project. Restoring opens an unsaved copy; it does not overwrite the current file.
-- A deliberate clean save, discard or exit clears this session's snapshot. Crash snapshots from other inactive sessions remain until explicitly discarded. Recovery files live under ~/.maestro-studio/recovery.
-
-Back up .cmpsr files, adjacent .backups folders, personal phrases and your exported surface .cmpsurface file. Preferences are local, not embedded in a song. Do not delete or reset preferences to troubleshoot before retaining them.
-
-## 18 | Shortcut reference
-
-These are defaults; configured shortcuts take precedence. Open Edit > Options > Shortcuts to edit a binding. Capture a key combination or held keys + click/drag/wheel. Conflicts prompt before saving; some system-reserved or hardware key combinations may be unavailable.
-
-| Shortcut | Command |
-| --- | --- |
-| Space | Play / pause |
-| Ctrl+S | Save |
-| Ctrl+Z / Ctrl+Y | Undo / redo |
-| Ctrl+A | Select all notes in clip/editing scope |
-| Ctrl+C / Ctrl+V | Copy/paste notes at playhead (current clip) |
-| Ctrl+Shift+C / Ctrl+Shift+V | Copy/paste clip selection |
-| Delete | Delete selected notes (or selected clip if no notes selected) |
-| S | Split active clip at cursor |
-| M | Add timeline marker |
-| Ctrl+Home / Ctrl+End | Previous/current / next bar start |
-| Ctrl+Left / Ctrl+Right | Back/forward five bars |
-| Ctrl+Shift+Left / Ctrl+Shift+Right | Back/forward ten bars |
-| F4+click (Draw off) | Place note |
-| Ctrl+click / Shift+click | Toggle selection / clip range or cycle overlapping notes |
-| Shift+drag | Roll marquee, clip-edge resize or ruler range (context) |
-| Ctrl+drag / Alt+drag (clip) | Copy / slip clip |
-| Ctrl+wheel / Shift+wheel | Zoom / horizontal scroll |
-
-Keyboard and mouse gestures can share a combination in different contexts. Escape cancels capture. In the capture dialog, Space alone clears; type SPACE to bind that key as a command. On macOS these defaults are Ctrl-based; customize to suit your keyboard.
-
-## 19 | Troubleshooting and help
-
-| Symptom | What to check |
-| --- | --- |
-| No sound / missing SoundFont | Footer sound source; retry Transport > Set up LOTRO SoundFont or select General MIDI. Verify audio output and a simple unmuted test track. |
-| Notes cut off in LOTRO | Check instrument range, six-note chords, estimated 64 voices and 60 ms warnings; preview exported ABC. |
-| Large project slow / memory high | Use Normal MIDI or master PCM, avoid isolated PCM above 16 tracks, stop playback, then select Transport > Release idle audio resources. |
-| MIDI device missing | Check OS device connection, restore saved MIDI connections or explicitly reconnect the correct port. |
-| Fader jumps or wrong strip controls | Stop, release all faders, verify port pairing, hardware mode, bank position, encoding, pickup, layer and learned overrides. Do not force motors. |
-| Save refused | Read error, retain original, reopen if externally changed or Save as on a suitable local filesystem. |
-| Pane missing / layout awkward | Workspace > Restore all panes, then Reset workspace layout if needed. |
-| Cannot open manual from Help | Open the PDF in your normal viewer; the bundled copy can also be downloaded from the repository. |
-
-### Report a problem effectively
-
-Include Help > About Composer version, operating system and architecture, selected audio mode, SoundFont status, device models/modes, exact steps, expected vs actual result, and any dialog text. Attach a small non-private test project, screenshot or relevant MIDI-monitor trace if you can. Avoid sharing personal projects or entire logs that might contain private file names.
-
-### Credits and status
-
-Composer is developed by Sinduriel of Sting using the retained Maestro/ABC Player engine, originally by Digero of Landroval, with further development by Aifel of Meriadoc and Elamond of Peregrin, and contributions from Asgloin of Meriadoc and Karloman. Original LOTRO sound recordings are credited to Standing Stone Games. Distribution must respect applicable licenses and SoundFont rights.
-
-Public project and issue tracker (once released): https://github.com/avalkon/composer
-
+[Back to contents](#contents)

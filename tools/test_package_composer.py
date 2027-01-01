@@ -23,13 +23,20 @@ class PackageTests(unittest.TestCase):
         self.metadata.write_text("size=16\nsha256=" + "a"*64 + "\nurl=\n")
         (self.root / "pom.xml").write_text(
             '<project xmlns="http://maven.apache.org/POM/4.0.0"><version>0.14.0</version></project>')
-        for path in ("target/Composer.jar", "lib/Maestro-engine.jar"):
+        self.addCleanup(patch.stopall)
+        model = b"synthetic model fixture"
+        patch.object(pc, "MODEL_SHA256", hashlib.sha256(model).hexdigest()).start()
+        for path in ("target/Composer.jar", "lib/Maestro-engine.jar", "target/lib/onnxruntime.jar"):
             jar = self.root / path
             jar.parent.mkdir(parents=True, exist_ok=True)
             with zipfile.ZipFile(jar, "w") as z:
                 z.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
+                if path == "target/Composer.jar":
+                    z.writestr("basic-pitch/nmp.onnx", model)
         for name in ("LICENSE", "LICENSE-Maestro.txt", "engine-source/LICENSE.TXT",
-                     "packaging/THIRD-PARTY-NOTICES.txt", "packaging/licenses/Apache-2.0.txt"):
+                     "packaging/THIRD-PARTY-NOTICES.txt", "packaging/licenses/Apache-2.0.txt",
+                     "docs/licenses/Basic-Pitch-LICENSE.txt", "docs/licenses/Basic-Pitch-NOTICE.txt",
+                     "docs/licenses/ONNX-Runtime-LICENSE.txt", "docs/licenses/ONNX-Runtime-ThirdPartyNotices.txt"):
             f = self.root / name
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text("test license")
@@ -81,6 +88,11 @@ class PackageTests(unittest.TestCase):
         self.assertFalse((self.stage / pc.BANK).exists())
         self.assertTrue((self.stage / "launcher/Composer.jar").is_file())
         self.assertTrue((self.stage / "lib/Maestro-engine.jar").is_file())
+        self.assertTrue((self.stage / "launcher/lib/onnxruntime.jar").is_file())
+        self.assertTrue((self.stage / "licenses/ONNX-Runtime-ThirdPartyNotices.txt").is_file())
+        with patch.object(pc, "MODEL_SHA256", "0"*64):
+            with self.assertRaisesRegex(ValueError, "Basic Pitch"):
+                pc.stage_payload(self.root, self.root / "invalid model", False)
         self.assertTrue((self.stage / "licenses/Apache-2.0.txt").is_file())
         self.assertTrue((self.stage / "LICENSE-Composer.txt").is_file())
         self.assertTrue((self.stage / "LICENSE-Maestro.txt").is_file())
@@ -89,6 +101,45 @@ class PackageTests(unittest.TestCase):
         self.bank.write_text("LFS pointer")
         with self.assertRaises(ValueError):
             pc.stage_payload(self.root, self.root / "invalid stage", True)
+
+    @staticmethod
+    def pe_fixture(*names, machine=0x8664):
+        data = bytearray(2048)
+        data[:2] = b"MZ"
+        struct.pack_into("<I", data, 60, 128)
+        data[128:132] = b"PE\\0\\0"
+        struct.pack_into("<HH", data, 132, machine, 1)
+        struct.pack_into("<H", data, 148, 240)
+        struct.pack_into("<H", data, 152, 0x20b)
+        struct.pack_into("<II", data, 272, 4096, (len(names)+1)*20)
+        struct.pack_into("<IIII", data, 400, 1536, 4096, 1536, 512)
+        for i, name in enumerate(names):
+            offset = 1024+i*64
+            struct.pack_into("<IIIII", data, 512+i*20, 0, 0, 0, 4096+offset-512, 0)
+            raw = name.encode("ascii")+b"\\0"
+            data[offset:offset+len(raw)] = raw
+        return bytes(data)
+
+    def test_windows_crt_imports(self):
+        self.assertEqual(pc.crt_imports(self.pe_fixture("MSVCP140.dll", "KERNEL32.dll")),
+                         {"msvcp140.dll"})
+        with self.assertRaises(ValueError):
+            pc.crt_imports(self.pe_fixture("msvcp140.dll", machine=0xaa64))
+        image = self.root / "windows image"
+        runtime = image / "runtime"
+        (runtime / "bin").mkdir(parents=True)
+        (runtime / "bin/msvcp140.dll").write_bytes(self.pe_fixture("vcruntime140.dll"))
+        jar = self.root / "target/lib/onnxruntime.jar"
+        with zipfile.ZipFile(jar, "w") as package:
+            package.writestr("ai/onnxruntime/native/win-x64/onnxruntime.dll",
+                             self.pe_fixture("msvcp140.dll", "KERNEL32.dll"))
+        with patch.dict(pc.os.environ, {"COMPOSER_MSVC_REDIST_DIR": ""}):
+            with self.assertRaisesRegex(ValueError, "vcruntime140.dll"):
+                pc.stage_windows_crt(image, runtime, jar)
+            (runtime / "bin/vcruntime140.dll").write_bytes(self.pe_fixture("KERNEL32.dll"))
+            pc.stage_windows_crt(image, runtime, jar)
+        self.assertTrue((image / "msvcp140.dll").exists())
+        self.assertTrue((image / "vcruntime140.dll").exists())
 
     def test_native_options(self):
         self.assertEqual(pc.version(self.root), "0.14.0")
@@ -132,7 +183,7 @@ class PackageTests(unittest.TestCase):
             ("version=0.14.0\nruntime=bundled\nengine=ok\nmanual=ok\nicons=6\ncodec=ok\nsoundfontSetup=ok\nsoundfontDownload=pending\nsoundfont=missing\n", False),
             ("version=0.14.0\nruntime=bundled\nengine=ok\nmanual=ok\nicons=6\ncodec=ok\nsoundfontSetup=ok\nsoundfont=present\n", False),
             ("version=0.14.0\nruntime=bundled\nengine=ok\nmanual=ok\nicons=6\ncodec=ok\nsoundfontSetup=ok\nsoundfontDownload=invalid\nsoundfont=present\n", False),
-            ("version=0.14.0\nruntime=bundled\nengine=ok\nmanual=ok\nicons=6\ncodec=ok\nsoundfontSetup=ok\nsoundfontDownload=pending\nsoundfont=present\n", True),
+            ("version=0.14.0\nruntime=bundled\nengine=ok\nmanual=ok\nicons=6\ncodec=ok\nsoundfontSetup=ok\nsoundfontDownload=pending\nsoundfont=present\nbasicPitch=ok\n", True),
         ]
         for i, (report, valid) in enumerate(cases):
             with self.subTest(i=i):

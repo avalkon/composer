@@ -1,5 +1,7 @@
 package com.digero.maestro.noteedit;
 
+import com.digero.common.abc.LotroInstrument;
+import com.digero.maestro.abc.TimingLimitReport;
 import java.util.*;
 import java.util.function.UnaryOperator;
 
@@ -34,6 +36,37 @@ final class StudioNoteTools {
             }
             return n;
         });
+    }
+    static boolean drumTrack(StudioProject.Track track){
+        return track.drums||track.instrument()==LotroInstrument.BASIC_DRUM;
+    }
+    /** Drum-pad note-offs may arrive at the same tick as the attack. Give
+     * those hits a written gate long enough for ABC, without quantizing the
+     * attack, altering dynamics, shortening existing gates, or extending
+     * into the next distinct attack of the same pitch. */
+    static int extendShortDrumHits(StudioProject.Track track,StudioProject.Clip clip,Set<UUID> selection,
+                                   StudioTempoMap tempo,long limit){
+        if(!drumTrack(track))return 0;
+        Map<Integer,NavigableSet<Long>> attacks=new HashMap<>();
+        for(var c:track.clips)for(var n:c.notes)
+            attacks.computeIfAbsent(n.pitch(),k->new TreeSet<>()).add(n.start());
+        int changed=0;long clipEnd=clip.end;
+        var it=clip.notes.listIterator();
+        while(it.hasNext()){
+            var n=it.next();
+            if(!selection.isEmpty()&&!selection.contains(n.id()))continue;
+            double target=tempo.microsAt(n.start())+TimingLimitReport.MIN_MICROS;
+            if(tempo.microsAt(n.end())>=target)continue;
+            long end=tempo.tickAtMicros(target);
+            // The inverse rounds to nearest; round up instead for a minimum.
+            if(tempo.microsAt(end)<target)end++;
+            Long next=attacks.get(n.pitch()).higher(n.start());
+            end=Math.min(end,limit);
+            if(next!=null)end=Math.min(end,next);
+            if(end<=n.end())continue;
+            it.set(n.resize(end));clipEnd=Math.max(clipEnd,end);changed++;
+        }
+        clip.end=clipEnd;return changed;
     }
     static List<EditableNote> chord(StudioProject.Clip clip,int channel,int root,int[] intervals,long start,long duration,int velocity){
         if(start<clip.start||start>=clip.end||duration<=0||start+duration>StudioProject.MAX_TICK)throw new IllegalArgumentException("Place cursor within the selected clip.");

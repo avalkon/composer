@@ -21,3 +21,17 @@ The optional LOTRO instrument bank uses original recordings credited to
 Standing Stone Games. The bank is not necessary to build or use Composer
 with General MIDI. Include it only if you are entitled to distribute it.
 A Git LFS pointer is not an instrument bank.
+
+Basic Pitch v0.4.0 (Copyright 2022 Spotify AB), Apache License 2.0:
+The unmodified official ICASSP 2022 ONNX model and adapted Java decoder
+are supplied with licenses/Basic-Pitch-LICENSE.txt and Basic-Pitch-NOTICE.txt.
+https://github.com/spotify/basic-pitch/tree/v0.4.0
+ONNX Runtime CPU Java 1.20.0 (Copyright Microsoft Corporation), MIT:
+Retain the unmodified runtime JAR, its embedded legal files, and
+licenses/ONNX-Runtime-LICENSE.txt and ONNX-Runtime-ThirdPartyNotices.txt.
+https://github.com/microsoft/onnxruntime/tree/v1.20.0
+
+Windows application-local Microsoft CRT DLLs, when packaged, originate from
+ the distributed JDK or the maintainer's licensed official Microsoft Visual C++
+ redistributable directory. Retain applicable JDK/Microsoft redistribution
+ terms and notices; no system DLLs are copied from Windows System32.

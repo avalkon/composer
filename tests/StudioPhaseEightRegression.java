@@ -83,8 +83,23 @@ public class StudioPhaseEightRegression {
             var n=EditableNote.create(60,90,0,480,960);var other=EditableNote.create(64,80,0,1440,1920);c.notes.add(n);c.notes.add(other);
             StudioComposerRegression.invoke(s,"selectFirst");StudioComposerRegression.invoke(s,"refreshAll");s.setSize(1480,1100);StudioComposerRegression.layout(s);
             int[] base=s.workspace.heights();
+            var panes=List.of(s.timelineScroll,s.pianoScroll,s.mixerScroll);
+            int tracksHeight=s.timelineScroll.getHeight(),rollHeight=s.pianoScroll.getHeight(),mixerHeight=s.mixerScroll.getHeight();
+            int tracksViewport=s.timelineScroll.getViewport().getHeight(),rollViewport=s.pianoScroll.getViewport().getHeight(),mixerViewport=s.mixerScroll.getViewport().getHeight();
+            // Do not call the test's recursive layout helper after resizing: the
+            // actual divider must lay out the visible contents on its own.
             s.workspace.resizeBoundary(0,40);int[] first=s.workspace.heights();check(first[0]==base[0]+40&&first[1]==base[1]-40&&first[2]==base[2],"Independent top divider");
+            check(s.timelineScroll.getHeight()==tracksHeight+40&&s.pianoScroll.getHeight()==rollHeight-40&&s.mixerScroll.getHeight()==mixerHeight,"Top divider immediately resizes both nested scroll panes");
+            check(s.timelineScroll.getViewport().getHeight()==tracksViewport+40&&s.pianoScroll.getViewport().getHeight()==rollViewport-40&&s.piano.getHeight()==s.pianoScroll.getViewport().getHeight(),"Top divider updates track and piano viewport/canvas geometry without interaction");
             s.workspace.resizeBoundary(1,-30);base=s.workspace.heights();check(base[0]==first[0]&&base[1]==first[1]-30&&base[2]==first[2]+30,"Independent bottom divider");
+            check(s.pianoScroll.getHeight()==rollHeight-70&&s.mixerScroll.getHeight()==mixerHeight+30,"Bottom divider immediately resizes piano/mixer scroll panes");
+            check(s.pianoScroll.getViewport().getHeight()==rollViewport-70&&s.mixerScroll.getViewport().getHeight()==mixerViewport+30&&s.mixer.getHeight()==s.mixerScroll.getViewport().getHeight(),"Bottom divider updates both viewport/canvas sizes");
+            // Simulate the parent resizing the workspace (window or sidebar).
+            var workspaceSize=s.workspace.getSize();int[] widths=panes.stream().mapToInt(JScrollPane::getWidth).toArray();
+            s.workspace.setSize(workspaceSize.width+120,workspaceSize.height+80);s.workspace.doLayout();
+            for(int i=0;i<panes.size();i++)check(panes.get(i).getWidth()==widths[i]+120,"Parent resize updates pane "+i+" without interaction");
+            check(s.piano.getHeight()==s.pianoScroll.getViewport().getHeight()&&s.mixer.getHeight()==s.mixerScroll.getViewport().getHeight(),"Parent resize updates full-height canvases");
+            s.workspace.setSize(workspaceSize);s.workspace.doLayout();
             for(int i=0;i<30;i++){
                 s.editor.collapse.doClick(0);check(Arrays.equals(s.workspace.heights(),new int[]{base[0]+base[1]-34,34,base[2]}),"Fold middle lends above");
                 s.editor.collapse.doClick(0);check(Arrays.equals(base,s.workspace.heights()),"Exact middle restore");

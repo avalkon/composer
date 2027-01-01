@@ -21,7 +21,8 @@ final class StudioOrganic {
     record Result(String text,List<String> warnings){}
     record Routed(StudioProject.Track track,int number){}
 
-    static Result render(StudioProject p,Mode mode)throws Exception{
+    static Result render(StudioProject p,Mode mode)throws Exception{return render(p,mode,Map.of());}
+    static Result render(StudioProject p,Mode mode,Map<UUID,Long> correctedStarts)throws Exception{
         if(p.portCount()>1)throw new IOException("Organic timing uses Maestro’s single-port MIDI adapter. Select Direct authored timing for multi-port projects.");
         if(mode==Mode.DIRECT)throw new IllegalArgumentException("Direct timing uses the authored renderer");
         Path midi=Files.createTempFile("composer-export-",".mid");Preferences prefs=null;AbcSong song=null;
@@ -42,7 +43,7 @@ final class StudioOrganic {
                     int level=StudioIO.effectiveLevel(p,t,n.start());
                     if(level==0||!StudioIO.playable(t,n.pitch()))continue;
                     int v=Math.clamp(Math.round(n.velocity()*level/100f),1,127);
-                    events.add(new Edge(n.start(),true,n,v));events.add(new Edge(n.end(),false,n,0));
+                    events.add(new Edge(correctedStarts.getOrDefault(n.id(),n.start()),true,n,v));events.add(new Edge(n.end(),false,n,0));
                 }
                 if(events.isEmpty())continue;
                 String id="ComposerPart"+(routing.size()+1)+"_"+t.id.toString().replace("-","");
@@ -92,18 +93,26 @@ final class StudioOrganic {
             if(java.util.regex.Pattern.compile("(?m)^K:(?! C maj$).*").matcher(abc).find())throw new IOException("Unexpected non-C-major organic key signature.");
             if(!abc.contains("%%organic"))throw new IOException("Organic exporter failed to produce organic ABC.");
             List<String> warnings=new ArrayList<>();
-            warnings.add(mode.label+": Maestro may move, lengthen, merge or omit events to fit LOTRO timing/polyphony constraints. Audition the resulting ABC; the Composer project is unchanged.");
             for(var issue:exporter.getChordLimitIssues())warnings.add(issue.label());
             try{
                 var rendered=AbcDocumentIO.readText(abc);
                 for(var route:routing.values()){
-                    long entered=route.track.notes().stream().filter(n->StudioIO.playable(route.track,n.pitch())&&StudioIO.effectiveLevel(p,route.track,n.start())>0).count();
-                    long emitted=rendered.layers.stream().filter(l->l.partNumber==route.number).mapToLong(l->l.notes.size()).sum();
-                    if(entered!=emitted)warnings.add(route.track.name+": "+entered+" playable written notes, "+emitted+" ABC notes after organic timing adjustments.");
+                    var entered=route.track.notes().stream().filter(n->StudioIO.playable(route.track,n.pitch())&&StudioIO.effectiveLevel(p,route.track,n.start())>0)
+                        .sorted(Comparator.comparingInt(EditableNote::pitch).thenComparingLong(n->correctedStarts.getOrDefault(n.id(),n.start())).thenComparingLong(EditableNote::end)).toList();
+                    var emitted=rendered.layers.stream().filter(l->l.partNumber==route.number).flatMap(l->l.notes.stream())
+                        .sorted(Comparator.comparingInt(EditableNote::pitch).thenComparingLong(EditableNote::start).thenComparingLong(EditableNote::end)).toList();
+                    if(entered.size()!=emitted.size())warnings.add(route.track.name+": "+entered.size()+" playable written notes, "+emitted.size()+" ABC notes after organic timing adjustments.");
+                    else{
+                        int changed=0;
+                        for(int j=0;j<entered.size();j++){
+                            var before=entered.get(j);var after=emitted.get(j);
+                            // Both endpoints are rounded to a 960-PPQ grid; ignore tiny rounding differences.
+                            if(before.pitch()!=after.pitch()||Math.abs(correctedStarts.getOrDefault(before.id(),before.start())-after.start())>2||Math.abs(before.end()-after.end())>2)changed++;
+                        }
+                        if(changed>0)warnings.add(route.track.name+": "+changed+" note(s) have changed pitch or timing after organic timing adjustments.");
+                    }
                 }
             }catch(IOException ex){warnings.add("Could not count emitted notes with Composer's authored ABC reader; verify the output in ABC Player.");}
-            for(var t:p.tracks)if(StudioIO.audibleAtOnset(p,t)&&t.instrument().isPercussion)
-                warnings.add(t.name+": Maestro's organic percussion rules may alter repeated attacks or pitches; compare in ABC Player.");
             return new Result(abc,List.copyOf(warnings));
         }finally{
             try{if(song!=null)song.discard();}finally{

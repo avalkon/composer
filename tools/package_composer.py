@@ -101,9 +101,20 @@ def verify_bank_distribution(root: Path, with_soundfont: bool = False) -> None:
     print(f"SoundFont distribution verified: {actual[0]} bytes SHA-256 {actual[1]}")
 
 
+MODEL_SHA256 = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+
 def stage_payload(root: Path, stage: Path, with_soundfont: bool) -> None:
+    with zipfile.ZipFile(root / "target/Composer.jar") as jar:
+        data = jar.read("basic-pitch/nmp.onnx")
+        if hashlib.sha256(data).hexdigest() != MODEL_SHA256:
+            raise ValueError("Missing or invalid bundled Basic Pitch model")
     for source, destination in (
         ("target/Composer.jar", "launcher/Composer.jar"),
+        ("target/lib/onnxruntime.jar", "launcher/lib/onnxruntime.jar"),
+        ("docs/licenses/Basic-Pitch-LICENSE.txt", "licenses/Basic-Pitch-LICENSE.txt"),
+        ("docs/licenses/Basic-Pitch-NOTICE.txt", "licenses/Basic-Pitch-NOTICE.txt"),
+        ("docs/licenses/ONNX-Runtime-LICENSE.txt", "licenses/ONNX-Runtime-LICENSE.txt"),
+        ("docs/licenses/ONNX-Runtime-ThirdPartyNotices.txt", "licenses/ONNX-Runtime-ThirdPartyNotices.txt"),
         ("lib/Maestro-engine.jar", "lib/Maestro-engine.jar"),
         ("LICENSE", "LICENSE-Composer.txt"),
         ("LICENSE-Maestro.txt", "LICENSE-Maestro.txt"),
@@ -123,6 +134,100 @@ def stage_payload(root: Path, stage: Path, with_soundfont: bool) -> None:
         dest = stage / BANK
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest)
+
+
+# Parse only the PE import directory; no platform tool or pip package required.
+# The native loader can otherwise find CRT DLLs in System32 on a build machine,
+# hiding the absence of those libraries in a clean install.
+def pe_imports(data: bytes) -> tuple[int, set[str]]:
+    def u16(offset: int) -> int:
+        return struct.unpack_from("<H", data, offset)[0]
+    def u32(offset: int) -> int:
+        return struct.unpack_from("<I", data, offset)[0]
+    try:
+        if data[:2] != b"MZ":
+            raise ValueError("Missing PE DOS header")
+        pe = u32(60)
+        if data[pe:pe+4] != b"PE\\0\\0":
+            raise ValueError("Missing PE header")
+        machine, sections, optional = u16(pe+4), u16(pe+6), u16(pe+20)
+        opt = pe+24
+        magic = u16(opt)
+        if magic not in (0x10b, 0x20b):
+            raise ValueError("Unknown PE optional header")
+        directories = opt + (96 if magic == 0x10b else 112)
+        if directories+16 > opt+optional:
+            raise ValueError("Missing PE import directory")
+        import_rva, length = u32(directories+8), u32(directories+12)
+        if import_rva == 0:
+            return machine, set()
+        section_table = opt+optional
+        def position(rva: int) -> int:
+            for i in range(sections):
+                base = section_table+i*40
+                virtual, address, raw_size, raw = struct.unpack_from("<IIII", data, base+8)
+                if address <= rva < address+min(max(virtual, raw_size), raw_size):
+                    offset = raw+rva-address
+                    if offset < len(data):
+                        return offset
+            raise ValueError("Unmapped PE import address")
+        imports = set()
+        for i in range(min(length//20, 4096)):
+            entry = position(import_rva+i*20)
+            fields = struct.unpack_from("<IIIII", data, entry)
+            if not any(fields):
+                return machine, imports
+            start = position(fields[3])
+            end = data.find(b"\\0", start, min(len(data), start+512))
+            if end < 0:
+                raise ValueError("Invalid PE import name")
+            imports.add(data[start:end].decode("ascii").lower())
+        raise ValueError("Unterminated PE import table")
+    except (struct.error, UnicodeError, OverflowError) as exc:
+        raise ValueError("Malformed PE import table") from exc
+
+
+def crt_imports(data: bytes) -> set[str]:
+    machine, imports = pe_imports(data)
+    if machine != 0x8664:
+        raise ValueError("Windows Basic Pitch packaging currently requires x64 DLLs")
+    return {name for name in imports if re.fullmatch(
+        r"(?:msvcp140|vcruntime140|concrt140|vcomp140)[a-z0-9_]*\\.dll", name)}
+
+
+def stage_windows_crt(image: Path, runtime: Path, jar: Path) -> None:
+    """Resolve normal static CRT imports, including transitive CRT imports.
+
+    Prefer the app's own JDK redistributables. An optional maintainer-supplied
+    official MSVC redist directory can supply the complete matching set.
+    Never copy arbitrary DLLs out of System32 or download at runtime.
+    """
+    required = set()
+    with zipfile.ZipFile(jar) as package:
+        dlls = [name for name in package.namelist()
+                if "/win-x64/" in name and name.lower().endswith(".dll")]
+        if not dlls:
+            raise ValueError("ONNX Runtime JAR has no Windows x64 native DLLs")
+        for name in dlls:
+            required.update(crt_imports(package.read(name)))
+    # Temurin and jpackage may locate their redistributables in either place.
+    redist = os.environ.get("COMPOSER_MSVC_REDIST_DIR")
+    sources = [Path(redist)] if redist else [runtime / "bin", image]
+    resolved = {}
+    while required - resolved.keys():
+        name = sorted(required - resolved.keys())[0]
+        source = next((directory / name for directory in sources
+                       if (directory / name).is_file()), None)
+        if source is None:
+            raise ValueError(f"Missing app-local {name}; use an up-to-date x64 JDK or set "
+                             "COMPOSER_MSVC_REDIST_DIR to the official licensed x64 Microsoft.VC143.CRT directory")
+        required.update(crt_imports(source.read_bytes()))
+        resolved[name] = source
+    for name, source in resolved.items():
+        destination = image / name
+        if source.resolve() != destination.resolve():
+            shutil.copy2(source, destination)
+    print("Windows application-local CRT imports:", ", ".join(sorted(resolved)), flush=True)
 
 
 def icon(root: Path, platform: str, name: str) -> Path:
@@ -234,7 +339,7 @@ def verify(launcher: Path, runtime: Path, work: Path, release: str,
     values = dict(line.split("=", 1) for line in result.read_text(encoding="ascii").splitlines()
                   if "=" in line and not line.startswith("#"))
     expected = {"version": release, "runtime": "bundled", "engine": "ok",
-                "manual": "ok", "icons": "6", "codec": "ok", "soundfontSetup": "ok"}
+                "manual": "ok", "icons": "6", "codec": "ok", "soundfontSetup": "ok", "basicPitch": "ok"}
     if with_soundfont:
         expected["soundfont"] = "present"
     if any(values.get(key) != value for key, value in expected.items()):
@@ -287,6 +392,8 @@ def package(root: Path, platform: str, kind: str, with_soundfont: bool) -> list[
         relocated.mkdir()
         image.rename(relocated / image.name)
         image, launcher, runtime = image_paths(relocated, platform)
+        if platform == "win32":
+            stage_windows_crt(image, runtime, stage / "launcher/lib/onnxruntime.jar")
         verify(launcher, runtime, work, release, with_soundfont)
         if kind == "app-image":
             artifacts = [image]

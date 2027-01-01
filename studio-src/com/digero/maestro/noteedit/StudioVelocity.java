@@ -15,8 +15,7 @@ final class StudioVelocity {
         if(maximum==0)return;
         int peak=Math.clamp(target,1,127);
         for(var e:baseline.entrySet()){
-            List<EditableNote> notes=e.getKey().notes;notes.clear();
-            for(var n:e.getValue())notes.add(new EditableNote(n.id(),n.pitch(),Math.clamp((int)Math.round(n.velocity()*peak/(double)maximum),1,127),n.channel(),n.start(),n.end()));
+            ((StudioNoteList)e.getKey().notes).scaleVelocities(e.getValue(),maximum,peak);
         }
     }
     static int peak(Collection<StudioProject.Track> tracks){

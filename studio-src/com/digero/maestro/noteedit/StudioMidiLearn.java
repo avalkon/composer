@@ -10,23 +10,23 @@ final class StudioMidiLearn {
     enum Target {
         LEVEL("Track fader (Level / REL)"), PAN("Track pan (CC10)"), MASTER("Master fader (Level / REL)"),
         PLAY("Play / pause"), STOP("Stop"), RECORD("Record / stop"), HOME("Go to start"),
-        MUTE("Track mute"), SOLO("Track solo"), ARM("Track record arm"),
+        MUTE("Track mute"), SOLO("Track solo"), ARM("Track record / automation arm"),
         SELECT("Select track"), PAN_CENTER("Center track pan"),
         BANK_LEFT("Previous surface bank"), BANK_RIGHT("Next surface bank"),
         CHANNEL_LEFT("Shift surface bank left one track"), CHANNEL_RIGHT("Shift surface bank right one track"),
         BAR_START("Previous / current bar start"), BACK_5_BARS("Back 5 bars"), FORWARD_5_BARS("Forward 5 bars"),
         BACK_10_BARS("Back 10 bars"), FORWARD_10_BARS("Forward 10 bars"),
-        TRACK_REL("Toggle track Level / REL"), MASTER_REL("Toggle master Level / REL"),
+        TRACK_REL("Toggle track Level / REL"), MASTER_REL("Toggle master Level / REL"), ALL_TRACKS_REL("Toggle all tracks Level / REL"),
         NEXT_BAR("Next bar start"), PREVIOUS_MARKER("Previous timeline marker"), NEXT_MARKER("Next timeline marker"),
         JOG_BAR("Jog playhead by bars (relative CC)"), JOG_BEAT("Jog playhead by beats (relative CC)"),
         JOG_BAR_FORWARD("Jog forward one bar (pulse)"), JOG_BAR_BACKWARD("Jog backward one bar (pulse)"),
         JOG_BEAT_FORWARD("Jog forward one beat (pulse)"), JOG_BEAT_BACKWARD("Jog backward one beat (pulse)"),
         LOOP("Toggle clip loop"), PUNCH("Toggle punch recording"), AUTOMATION_LAYER("Toggle mixer / automation layer"),
-        AUTO_READ("Automation Read"), AUTO_WRITE("Automation Write"), AUTO_TOUCH("Automation Touch"), AUTO_LATCH("Automation Latch");
+        AUTO_READ("Automation Read"), AUTO_WRITE("Automation Write"), AUTO_TOUCH("Automation Touch"), AUTO_LATCH("Automation Latch"), AUTO_MASTER("Automation Master"), MASTER_ARM("Master automation arm");
         final String label;Target(String label){this.label=label;}
         boolean continuous(){return this==LEVEL||this==PAN||this==MASTER||jog();}
         boolean jog(){return this==JOG_BAR||this==JOG_BEAT;}
-        boolean automationCommand(){return this==AUTOMATION_LAYER||this==AUTO_READ||this==AUTO_WRITE||this==AUTO_TOUCH||this==AUTO_LATCH;}
+        boolean automationCommand(){return this==AUTOMATION_LAYER||this==AUTO_READ||this==AUTO_WRITE||this==AUTO_TOUCH||this==AUTO_LATCH||this==AUTO_MASTER||this==MASTER_ARM||this==ALL_TRACKS_REL;}
         boolean jogPulse(){return this==JOG_BAR_FORWARD||this==JOG_BAR_BACKWARD||this==JOG_BEAT_FORWARD||this==JOG_BEAT_BACKWARD;}
         boolean track(){return this==LEVEL||this==PAN||this==MUTE||this==SOLO||this==ARM||this==SELECT||this==PAN_CENTER||this==TRACK_REL;}
         public String toString(){return label;}

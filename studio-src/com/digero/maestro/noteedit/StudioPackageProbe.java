@@ -32,6 +32,8 @@ final class StudioPackageProbe {
         report.setProperty("manual","ok");
         report.setProperty("icons",Integer.toString(icons.size()));
         report.setProperty("codec","ok");
+        com.digero.maestro.guitar.BasicPitchTranscriber.verifyBundledInference();
+        report.setProperty("basicPitch","ok");
         var distribution=StudioSoundfontInstaller.distribution();
         report.setProperty("soundfontSetup","ok");
         report.setProperty("soundfontDownload",distribution.url()==null?"pending":"configured");

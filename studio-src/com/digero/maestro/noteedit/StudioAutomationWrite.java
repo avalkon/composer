@@ -7,7 +7,7 @@ import java.util.*;
  * stream of identical timer samples. */
 final class StudioAutomationWrite {
     enum Mode {
-        READ("Read"), WRITE("Write"), TOUCH("Touch"), LATCH("Latch");
+        READ("Read"), WRITE("Write"), TOUCH("Touch"), LATCH("Latch"), MASTER("Master");
         final String label;Mode(String label){this.label=label;}public String toString(){return label;}
     }
     record Key(UUID track,int lane){}

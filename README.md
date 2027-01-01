@@ -9,7 +9,7 @@ and export compatible ABC parts for in-game performance.
 
 ## Get Composer
 
-When a release is available, see [Releases](https://github.com/avalkon/composer/releases)
+See [Releases](https://github.com/avalkon/composer/releases)
 for the packages, checksums and release notes matching your operating system.
 
 | Platform | Download |
@@ -22,16 +22,26 @@ Native packages include a Java runtime. You do not need to install Java,
 Maven or Git. Download only from the official release page. Verify the published
 checksum, and do not override OS security warnings.
 
+If you are interested in testing the Mac build, please let me know!
+
 ## Features
 
 - Arrange clips and edit notes, velocities, automation and tempo.
 - Import MIDI, ABC and legacy Maestro/Studio projects; save compositions as
   `.cmpsr` files without modifying the original import.
 - Audition with General MIDI or the optional LOTRO SoundFont. Export ABC,
-  MIDI and WAV; review instrument/part warnings before performing in game.
+  MIDI and WAV; review instrument/part warnings before performing in game, 
+  verify abcs in abcplayer directly from the menu.
 - Connect MIDI keyboards and control surfaces, learn controls, save per-device
   mappings, manage banks and restore a saved surface when its device ID changes.
 - Recover unsaved work, maintain rotating backups and customize the workspace.
+- Record audio and MIDI in the same pass. Use punch recording and take lanes to compare performances, then keep the sections you want.
+- Turn an existing WAV file or a recorded clip into MIDI. Open **Transport → Recording → Translate…** or choose **Translate** on a clip. Preview the notes before adding them to your arrangement.
+- Try **Basic Pitch (ONNX, latest)** for offline transcription. Composer includes the model and runtime. No Python installation or separate model download is needed.
+- Use experimental live audio-to-MIDI input for guitar, bass and voice. Check the detected pitches and timing before exporting, especially for chords and sustained notes.
+- Use **Collect Project Audio…** to make a portable copy of a project with its recordings before moving it to another computer.
+
+Back up your existing projects before upgrading. Keep recorded audio with the project when transferring or archiving your work.
 
 ## First run
 
@@ -43,7 +53,7 @@ checksum, and do not override OS security warnings.
    or the [web-readable manual](docs/Composer-User-Manual.md).
 
 The SoundFont is a separate 248.7 MB download and is installed in your user
-directory, not the application folder. Existing compatible banks are retained.
+directory, not the application folder. Existing compatible soundfonts are retained.
 
 ## Documentation and support
 
@@ -51,7 +61,8 @@ directory, not the application folder. Existing compatible banks are retained.
 - [Building native packages](packaging/BUILD-PACKAGES.md)
 - [Report a problem](https://github.com/avalkon/composer/issues): include the
   Composer version, operating system, selected sound mode and reproducible steps.
-  Avoid sharing personal music projects or private logs.
+  Avoid sharing private logs, in some cases the music file the issue occurred with is 
+  helpful to include.
 
 ## License and credits
 

@@ -26,12 +26,29 @@ final class StudioNoteList extends AbstractList<EditableNote> implements RandomA
     @Override public void sort(Comparator<? super EditableNote> c){index=null;try{data.sort(c);}finally{index=null;modCount++;}}
     private void changed(){index=null;peak=-1;modCount++;}
     private Index index(){if(index==null)index=new Index(data);return index;}
-    List<EditableNote> overlapping(long from,long to){return index().overlapping(from,to);}
+    List<EditableNote> overlapping(long from,long to){return index().overlapping(data,from,to);}
     int lowPitch(){return index().low;}
     int highPitch(){return index().high;}
     int peakVelocity(){if(peak<0){peak=0;for(var note:data)peak=Math.max(peak,note.velocity());}return peak;}
 
-    private record Entry(EditableNote note,int order){}
+    /** REL gestures change only velocities. Keep the geometry index and
+     * leave notes whose rounded velocity did not change as the same objects.
+     * If a concurrent editor command changed geometry, preserve the original
+     * gesture semantics by reinstating its exact baseline. */
+    void scaleVelocities(List<EditableNote> baseline,int maximum,int target){
+        boolean same=data.size()==baseline.size();
+        for(int i=0;same&&i<data.size();i++){var a=data.get(i);var b=baseline.get(i);same=a.id().equals(b.id())&&a.pitch()==b.pitch()&&a.channel()==b.channel()&&a.start()==b.start()&&a.end()==b.end();}
+        if(!same){data.clear();for(var n:baseline)data.add(withVelocity(n,maximum,target));changed();return;}
+        for(int i=0;i<data.size();i++){
+            var n=baseline.get(i);int velocity=scaled(n,maximum,target);var current=data.get(i);
+            if(current.velocity()!=velocity){data.set(i,velocity==n.velocity()?n:new EditableNote(n.id(),n.pitch(),velocity,n.channel(),n.start(),n.end()));peak=-1;}
+        }
+    }
+    private static int scaled(EditableNote n,int maximum,int target){return Math.clamp((int)Math.round(n.velocity()*target/(double)maximum),1,127);}
+    private static EditableNote withVelocity(EditableNote n,int maximum,int target){int v=scaled(n,maximum,target);return v==n.velocity()?n:new EditableNote(n.id(),n.pitch(),v,n.channel(),n.start(),n.end());}
+    // Store geometry, not note references: an index must never keep obsolete
+    // velocity versions alive and queries must always return current notes.
+    private record Entry(long start,long end,int order){}
     // A balanced segment tree of maximum note ends prunes intervals that
     // cannot overlap the visible window, even with very long sustained notes.
     private static final class Index {
@@ -41,28 +58,28 @@ final class StudioNoteList extends AbstractList<EditableNote> implements RandomA
         Index(List<EditableNote> notes){
             byStart=new Entry[notes.size()];int lo=127,hi=0;
             for(int i=0;i<notes.size();i++){
-                var n=notes.get(i);byStart[i]=new Entry(n,i);lo=Math.min(lo,n.pitch());hi=Math.max(hi,n.pitch());
+                var n=notes.get(i);byStart[i]=new Entry(n.start(),n.end(),i);lo=Math.min(lo,n.pitch());hi=Math.max(hi,n.pitch());
             }
             low=notes.isEmpty()?48:lo;high=notes.isEmpty()?60:hi;
-            Arrays.sort(byStart,Comparator.comparingLong(e->e.note.start()));
+            Arrays.sort(byStart,Comparator.comparingLong(Entry::start));
             maxEnd=new long[Math.max(1,4*byStart.length)];
             if(byStart.length>0)build(1,0,byStart.length);
         }
         private long build(int node,int a,int b){
-            if(b-a==1)return maxEnd[node]=byStart[a].note.end();
+            if(b-a==1)return maxEnd[node]=byStart[a].end();
             int mid=(a+b)>>>1;
             return maxEnd[node]=Math.max(build(node*2,a,mid),build(node*2+1,mid,b));
         }
-        List<EditableNote> overlapping(long from,long to){
+        List<EditableNote> overlapping(List<EditableNote> data,long from,long to){
             if(to<=from||byStart.length==0)return List.of();
             var found=new ArrayList<Entry>();collect(1,0,byStart.length,from,to,found);
             found.sort(Comparator.comparingInt(Entry::order));
             var result=new ArrayList<EditableNote>(found.size());
-            for(var e:found)result.add(e.note);
+            for(var e:found)result.add(data.get(e.order));
             return result;
         }
         private void collect(int node,int a,int b,long from,long to,List<Entry> found){
-            if(maxEnd[node]<=from||byStart[a].note.start()>=to)return;
+            if(maxEnd[node]<=from||byStart[a].start()>=to)return;
             if(b-a==1){found.add(byStart[a]);return;}
             int mid=(a+b)>>>1;
             collect(node*2,a,mid,from,to,found);collect(node*2+1,mid,b,from,to,found);

@@ -6,12 +6,16 @@ import java.util.*;
 import java.util.function.Consumer;
 
 /** Physical MIDI inputs and optional, explicitly paired feedback outputs.
- * The musical keyboard is independent from any number of control surfaces. */
+ * Musical inputs are independent from explicitly paired control surfaces. */
 final class StudioMidiPorts implements AutoCloseable {
-    record Port(String id,String name,MidiDevice.Info info) {
+    record Port(String id,String name,MidiDevice.Info info,String routeId) {
+        Port(String id,String name,MidiDevice.Info info){this(id,name,info,null);}
+        Port withRoute(String route){Objects.requireNonNull(route);return route.equals(id)&&routeId==null?this:new Port(id,name,info,route);}
         @Override public String toString(){return name;}
     }
-    record Event(Port port,boolean keyboard,ShortMessage message,long generation){}
+    record Event(Port port,boolean keyboard,ShortMessage message,long generation,long estimatedAgeNanos){
+        Event(Port port,boolean keyboard,ShortMessage message,long generation){this(port,keyboard,message,generation,0);}
+    }
     record Connection(Port input,Port output,boolean keyboard,long generation,
                       MidiDevice inputDevice,MidiDevice outputDevice,Transmitter transmitter,Receiver receiver){}
     private final Map<String,Connection> connections=new LinkedHashMap<>();
@@ -19,7 +23,7 @@ final class StudioMidiPorts implements AutoCloseable {
     private long generation;
     @FunctionalInterface interface Provider {MidiDevice get(Port port)throws MidiUnavailableException;}
     private final Provider provider;
-    StudioMidiPorts(){this(p->MidiSystem.getMidiDevice(p.info()));}
+    StudioMidiPorts(){this(p->p.info() instanceof com.digero.maestro.guitar.GuitarMidiDevice.Info guitar?guitar.device():MidiSystem.getMidiDevice(p.info()));}
     StudioMidiPorts(Provider provider){this.provider=provider;}
 
     static List<Port> ports(boolean input){
@@ -39,10 +43,16 @@ final class StudioMidiPorts implements AutoCloseable {
         return List.copyOf(result);
     }
     List<Connection> connections(){return List.copyOf(connections.values());}
-    Connection keyboard(){return connections.values().stream().filter(Connection::keyboard).findFirst().orElse(null);}
+    List<Connection> musicalInputs(){return connections.values().stream().filter(Connection::keyboard).toList();}
+    /** Legacy convenience accessor; musicalInputs() is the full set. */
+    Connection keyboard(){return musicalInputs().stream().findFirst().orElse(null);}
     Connection get(String port){return connections.get(port);}
     boolean active(Event event){var c=get(event.port.id);return c!=null&&c.generation==event.generation;}
-    boolean hasKeyboard(){var c=keyboard();return c!=null&&c.inputDevice.isOpen();}
+    static boolean open(Connection c){
+        try{return c.inputDevice().isOpen();}catch(RuntimeException ex){return false;}
+    }
+    List<Connection> closedMusicalInputs(){return musicalInputs().stream().filter(c->!open(c)).toList();}
+    boolean hasKeyboard(){return musicalInputs().stream().anyMatch(StudioMidiPorts::open);}
     boolean hasSurfaces(){return connections.values().stream().anyMatch(c->!c.keyboard&&c.inputDevice.isOpen());}
     private MidiDevice acquire(Port port)throws MidiUnavailableException{
         var device=provider.get(port);
@@ -79,12 +89,13 @@ final class StudioMidiPorts implements AutoCloseable {
             // leaves other inputs, including the musical keyboard, untouched.
             in=acquire(input);tx=in.getTransmitter();
             if(output!=null){out=acquire(output);rx=out.getReceiver();}
-            tx.setReceiver(new Receiver(){
-                public void send(MidiMessage m,long timestamp){if(m instanceof ShortMessage s)listener.accept(new Event(input,keyboard,(ShortMessage)s.clone(),serial));}
+            tx.setReceiver(new com.digero.maestro.guitar.GuitarMidiDevice.TimedReceiver(){
+                public void send(MidiMessage m,long timestamp){if(m instanceof ShortMessage s)sendTimed(s,0);}
+                public void sendTimed(ShortMessage m,long age){listener.accept(new Event(input,keyboard,(ShortMessage)m.clone(),serial,Math.clamp(age,0,250_000_000L)));}
                 public void close(){}
             });
-            if(keyboard){var old=keyboard();if(old!=null)disconnect(old.input.id);}
-            else disconnect(input.id);
+            // Add a new musical input without replacing any other device.
+            // Existing connections were handled above.
             connections.put(input.id,new Connection(input,output,keyboard,serial,in,out,tx,rx));
         }catch(Exception ex){
             if(tx!=null)tx.close();if(rx!=null)rx.close();release(out);release(in);
@@ -94,7 +105,11 @@ final class StudioMidiPorts implements AutoCloseable {
     }
     void disconnect(String id){
         var c=connections.remove(id);if(c==null)return;
-        c.transmitter.close();if(c.receiver!=null)c.receiver.close();release(c.outputDevice);release(c.inputDevice);
+        // Even a broken driver must not prevent the other resources from
+        // being released. Remove the generation first to reject late events.
+        try{c.transmitter.close();}
+        finally{try{if(c.receiver!=null)c.receiver.close();}
+            finally{try{release(c.outputDevice);}finally{release(c.inputDevice);}}}
     }
     boolean send(String inputId,MidiMessage message){
         var c=get(inputId);if(c==null||c.receiver==null)return false;

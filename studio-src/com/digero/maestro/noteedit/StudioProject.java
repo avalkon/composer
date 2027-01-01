@@ -62,11 +62,15 @@ public final class StudioProject {
     public static final class Track {
         public UUID id = UUID.randomUUID();
         public UUID busId;
+        public UUID automationLeader; // live automation writes mirror the leader's lanes
         public String name;
         public int program = 0, level = 100, pan = 64, color, customColor = -1;
         public boolean mute, solo, armed, drums;
+        boolean midiCollapsed,audioCollapsed;
+        StudioMusicalRouting.Rule musicalInput=StudioMusicalRouting.Filter.ANY;
         public String lotro = LotroInstrument.DEFAULT_INSTRUMENT.name();
         public final List<Clip> clips = new ArrayList<>();
+        final List<StudioAudioClip> audioClips=new ArrayList<>();
         public final NavigableMap<Long,Integer> volumeAutomation=new TreeMap<>(),panAutomation=new TreeMap<>();
         final Map<Integer,NavigableMap<Long,Integer>> extraAutomation=new TreeMap<>();
         final Map<Integer,StudioAutomation.Curve> extraCurves=new TreeMap<>();
@@ -117,7 +121,7 @@ public final class StudioProject {
     }
     public long songEnd(){
         long clipsEnd=-1,automationEnd=0;
-        for(var t:tracks){for(var c:t.clips)clipsEnd=Math.max(clipsEnd,c.end);automationEnd=Math.max(automationEnd,t.automationEnd());}
+        for(var t:tracks){for(var c:t.clips)clipsEnd=Math.max(clipsEnd,c.end);for(var c:t.audioClips)clipsEnd=Math.max(clipsEnd,c.end(this));automationEnd=Math.max(automationEnd,t.automationEnd());}
         return Math.max(clipsEnd<0?bar():clipsEnd,automationEnd);
     }
     public int bpm(long tick){
@@ -202,9 +206,40 @@ public final class StudioProject {
         for(var n:notes)copy.notes.add(EditableNote.create(n.pitch(),n.velocity(),channel(to),start+n.start()-sourceStart,start+n.end()-sourceStart));
         return copy;
     }
+    Track automationRoot(Track t){
+        if(t==null||!tracks.contains(t))return null;
+        return t.automationLeader==null?t:tracks.stream().filter(x->x.id.equals(t.automationLeader)).findFirst().orElse(null);
+    }
+    List<Track> automationTargets(Track leader){
+        if(leader==null||!tracks.contains(leader)||leader.automationLeader!=null)return List.of();
+        var result=new ArrayList<Track>();result.add(leader);
+        for(var t:tracks)if(leader.id.equals(t.automationLeader))result.add(t);
+        return List.copyOf(result);
+    }
+    void setAutomationFollowers(Track leader,Collection<Track> followers){
+        if(leader==null||!tracks.contains(leader)||leader.automationLeader!=null)throw new IllegalArgumentException("Choose an independent automation leader.");
+        var chosen=new HashSet<>(followers);
+        for(var t:chosen)if(t==leader||!tracks.contains(t)||automationTargets(t).size()>1)
+            throw new IllegalArgumentException("Automation followers cannot lead another group.");
+        for(var t:tracks)if(leader.id.equals(t.automationLeader))t.automationLeader=null;
+        for(var t:chosen)t.automationLeader=leader.id;
+    }
+    /** Opt-in synchronization of existing leader curves, without changing static mixer values or unrelated lanes. */
+    void copyLeaderAutomation(Track leader,Collection<Track> followers){
+        for(var t:followers)for(int cc:leader.automationLanes()){
+            var source=leader.automation(cc);if(source.isEmpty())continue;
+            var points=t.automation(cc);points.clear();points.putAll(source);
+            if(!points.containsKey(0L))points.put(0L,leader.controlAt(cc,0));
+            t.curve(cc,leader.curve(cc));
+        }
+    }
+    void pruneAutomationFollowers(){
+        Set<UUID> live=new HashSet<>();for(var t:tracks)live.add(t.id);
+        for(var t:tracks)if(t.automationLeader!=null&&!live.contains(t.automationLeader))t.automationLeader=null;
+    }
     public Track duplicateTrack(Track from){
         Track t=addTrack(from.name.replaceFirst(" [1-9][0-9]*$",""),from.drums);
-        t.busId=from.busId;t.program=from.program;t.lotro=from.lotro;t.color=from.color;t.customColor=from.customColor;t.level=from.level;t.pan=from.pan;t.mute=from.mute;t.copyAutomation(from);
+        t.busId=from.busId;t.program=from.program;t.lotro=from.lotro;t.color=from.color;t.customColor=from.customColor;t.level=from.level;t.pan=from.pan;t.mute=from.mute;t.musicalInput=from.musicalInput;t.copyAutomation(from);t.midiCollapsed=from.midiCollapsed;t.audioCollapsed=from.audioCollapsed;
         for(var c:from.clips)pasteClip(t,c.name,c.start,c.end,List.copyOf(c.notes),c.start);
         tracks.remove(t);tracks.add(tracks.indexOf(from)+1,t);return t;
     }
@@ -280,9 +315,12 @@ public final class StudioProject {
         for(Track t:tracks){
             if(!ids.add(t.id)||t.program<0||t.program>127||t.pan<0||t.pan>127||t.level<0||t.level>127||t.color<0||t.color>7||t.customColor< -1||t.customColor>0xffffff)throw new IllegalArgumentException("Invalid track");
             if(t.busId!=null&&bus(t)==null)throw new IllegalArgumentException("Unknown track bus");
+            if(t.automationLeader!=null){var root=automationRoot(t);if(root==null||root==t||root.automationLeader!=null)throw new IllegalArgumentException("Invalid automation follower link");}
             t.instrument();
+            if(t.musicalInput==null)throw new IllegalArgumentException("Missing musical input filter");
             for(int cc:t.automationLanes())for(var point:t.automation(cc).entrySet())
                 if(point.getKey()<0||point.getKey()>MAX_TICK||point.getValue()<0||point.getValue()>StudioAutomation.max(cc))throw new IllegalArgumentException("Invalid automation point");
+            for(var c:t.audioClips)if(!ids.add(c.id())||c.end(this)>MAX_TICK)throw new IllegalArgumentException("Invalid audio clip range or duplicate identifier");
             for(Clip c:t.clips){
                 if(!ids.add(c.id)||c.start<0||c.end<=c.start||c.end>MAX_TICK)throw new IllegalArgumentException("Invalid clip");
                 for(var n:c.notes)if(!ids.add(n.id())||n.start()<c.start||n.end()>c.end)throw new IllegalArgumentException("Invalid note or duplicate identifier");

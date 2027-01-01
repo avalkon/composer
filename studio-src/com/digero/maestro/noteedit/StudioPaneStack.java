@@ -51,12 +51,32 @@ final class StudioPaneStack extends JPanel {
     private boolean isResizable(int boundary){return sections.size()==3&&!sections.get(boundary+1).minimized&&above(boundary)>=0;}
     void resizeBoundary(int boundary,int delta){
         if(!isResizable(boundary)||delta==0||total()<=0)return;int a=above(boundary),b=boundary+1;int[] base=bases();
-        int min=Math.min(MIN_OPEN,total()/3);int d=Math.clamp(delta,min-base[a],base[b]-min);
+        int min=Math.min(MIN_OPEN,total()/3);int d=Math.clamp(delta,min-base[a],base[b]-min);if(d==0)return;
         base[a]+=d;base[b]-=d;for(int i=0;i<3;i++)state.weights.put(sections.get(i).id,Math.max(.000001,base[i]/(double)total()));
-        doLayout();repaint();
+        revalidate();doLayout();repaint();
     }
     JComponent divider(int index){return bars[index];}
-    @Override public void doLayout(){if(sections.size()!=3)return;int[] h=heights();int y=0;
-        for(int i=0;i<3;i++){sections.get(i).setBounds(0,y,getWidth(),h[i]);sections.get(i).doLayout();y+=h[i];if(i<2){bars[i].setBounds(0,y,getWidth(),GAP);bars[i].setCursor(Cursor.getPredefinedCursor(isResizable(i)?Cursor.N_RESIZE_CURSOR:Cursor.DEFAULT_CURSOR));y+=GAP;}}
+    // A divider drag lays out this custom stack directly, rather than waiting
+    // for a top-level validation. Laying out only Section would resize its body
+    // but leave the nested scroll panes, viewports and mixer controls at their
+    // old sizes until a later interaction. Cascade layout only into resized
+    // visible sections, and repaint their full area because the custom canvases
+    // derive drawing and hit geometry from their current dimensions.
+    private static void layoutContents(Container parent){
+        parent.doLayout();
+        for(var child:parent.getComponents())
+            if(child.isVisible()&&child.getWidth()>0&&child.getHeight()>0&&child instanceof Container nested)
+                layoutContents(nested);
+    }
+    @Override public void doLayout(){
+        if(sections.size()!=3)return;int[] h=heights();int y=0;
+        for(int i=0;i<3;i++){
+            var section=sections.get(i);boolean resized=section.getWidth()!=getWidth()||section.getHeight()!=h[i];
+            section.setBounds(0,y,getWidth(),h[i]);
+            if(resized&&section.getWidth()>0&&section.getHeight()>0){layoutContents(section);section.repaint();}
+            else section.doLayout();
+            y+=h[i];
+            if(i<2){bars[i].setBounds(0,y,getWidth(),GAP);bars[i].setCursor(Cursor.getPredefinedCursor(isResizable(i)?Cursor.N_RESIZE_CURSOR:Cursor.DEFAULT_CURSOR));y+=GAP;}
+        }
     }
 }

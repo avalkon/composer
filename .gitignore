@@ -21,8 +21,12 @@ buildNumber.properties
 /test-build/
 /tmp/
 /Composer.jar
+/build-guitar/
+/GuitarToMidi.jar
 /tools/__pycache__/
 /soundfonts/*.sf2
 
 # Private CI qualification artifacts
 /qualification-artifacts/
+
+/ignore/

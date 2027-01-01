@@ -38,10 +38,14 @@ public final class StudioDesktopRegression {
                 Path file=Files.createFile(root.resolve("Song."+ext.toUpperCase(Locale.ROOT)));
                 check(StudioDesktop.launchPath(new String[]{file.toString()}).equals(file),"Accepted "+ext);
             }
+            for(String ext:new String[]{"abc","ABC","msx","MSX"})
+                check(!StudioDesktop.showImportDetails(root.resolve("Song."+ext)),"No ABC/MSX import-confirmation dialog: "+ext);
+            for(String ext:new String[]{"mid","MID","midi","MIDI","kar","KAR"})
+                check(StudioDesktop.showImportDetails(root.resolve("Song."+ext)),"Retain MIDI import-details dialog: "+ext);
             Path unsupported=Files.createFile(root.resolve("not-music.txt"));
             rejects(unsupported.toString());rejects(project.toString(),project.toString());rejects(root.resolve("missing.cmpsr").toString());
             check(StudioDesktop.icons().size()==6,"Six valid window icon sizes");
         }finally{try(var walk=Files.walk(root)){for(Path file:walk.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(file);}}
-        System.out.println("PASS: desktop launch path validation, installed/user SoundFont precedence, invalid-pointer fallback and six icons.");
+        System.out.println("PASS: desktop launch path validation, import-details policy, installed/user SoundFont precedence, invalid-pointer fallback and six icons.");
     }
 }

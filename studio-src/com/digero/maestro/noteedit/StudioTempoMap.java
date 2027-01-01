@@ -16,9 +16,17 @@ final class StudioTempoMap {
             ticks[i]=t.tick();mpq[i]=t.mpq();micros[i]=total;last=t.tick();previous=t.mpq();
         }
     }
-    double secondsAt(long tick){
+    double microsAt(long tick){
         int i=Arrays.binarySearch(ticks,tick);if(i<0)i=-i-2;
-        return i<0?tick*500_000.0/StudioProject.PPQ/1_000_000
-            :(micros[i]+(tick-ticks[i])*(double)mpq[i]/StudioProject.PPQ)/1_000_000;
+        return i<0?tick*500_000.0/StudioProject.PPQ
+            :micros[i]+(tick-ticks[i])*(double)mpq[i]/StudioProject.PPQ;
+    }
+    double secondsAt(long tick){return microsAt(tick)/1_000_000;}
+    /** Inverse of the same tempo map; nearest representable MIDI tick. */
+    long tickAtMicros(double value){
+        if(value<=0)return 0;
+        int i=Arrays.binarySearch(micros,value);if(i<0)i=-i-2;
+        return i<0?Math.round(value*StudioProject.PPQ/500_000.0)
+            :ticks[i]+Math.round((value-micros[i])*StudioProject.PPQ/mpq[i]);
     }
 }

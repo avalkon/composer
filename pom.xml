@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.digero.maestro</groupId>
   <artifactId>maestro-studio</artifactId>
-  <version>0.15.0</version>
+  <version>0.16.0</version>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- source/target allow the existing optional SF2 regression to access JDK audio internals. -->
@@ -14,6 +14,8 @@
     <skipTests>false</skipTests>
   </properties>
   <dependencies>
+    <!-- CPU inference for optional Basic Pitch translation; loaded only on request. -->
+    <dependency><groupId>com.microsoft.onnxruntime</groupId><artifactId>onnxruntime</artifactId><version>1.20.0</version></dependency>
     <!-- Deliberately use the repository's exact previously supplied Maestro engine. -->
     <dependency>
       <groupId>com.digero.maestro</groupId><artifactId>maestro-engine</artifactId>
@@ -23,10 +25,16 @@
   </dependencies>
   <build>
     <sourceDirectory>studio-src</sourceDirectory>
-    <resources><resource><directory>studio-resources</directory></resource></resources>
+    <resources><resource><directory>studio-resources</directory></resource><resource><directory>docs/licenses</directory><targetPath>META-INF/licenses</targetPath><includes><include>Basic-Pitch-*.txt</include><include>ONNX-Runtime-*.txt</include></includes></resource></resources>
     <testSourceDirectory>tests</testSourceDirectory>
     <finalName>Composer</finalName>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-dependency-plugin</artifactId><version>3.8.1</version>
+        <executions><execution><id>copy-onnx-runtime</id><phase>process-test-classes</phase><goals><goal>copy-dependencies</goal></goals>
+          <configuration><includeArtifactIds>onnxruntime</includeArtifactIds><outputDirectory>${project.build.directory}/lib</outputDirectory><stripVersion>true</stripVersion></configuration>
+        </execution></executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version>
         <executions>
@@ -50,7 +58,7 @@
                 <argument>-Djava.awt.headless=true</argument>
                 <argument>--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED</argument>
                 <argument>-cp</argument>
-                <argument>${project.build.testOutputDirectory}${path.separator}${project.build.outputDirectory}${path.separator}${project.basedir}/lib/Maestro-engine.jar</argument>
+                <argument>${project.build.testOutputDirectory}${path.separator}${project.build.outputDirectory}${path.separator}${project.basedir}/lib/Maestro-engine.jar${path.separator}${project.build.directory}/lib/onnxruntime.jar</argument>
                 <argument>com.digero.maestro.noteedit.StudioMavenRegression</argument>
                 <argument>${project.build.directory}/studio-preview.png</argument>
               </arguments>
@@ -60,13 +68,25 @@
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.2</version>
+        <executions>
+          <execution>
+            <id>standalone-guitar-midi</id><phase>package</phase><goals><goal>jar</goal></goals>
+            <configuration>
+              <classifier>guitar-midi</classifier>
+              <includes><include>com/digero/maestro/guitar/**</include><include>META-INF/licenses/Basic-Pitch-LICENSE.txt</include></includes>
+              <archive combine.self="override">
+                <manifest><mainClass>com.digero.maestro.guitar.GuitarToMidi</mainClass></manifest>
+              </archive>
+            </configuration>
+          </execution>
+        </executions>
         <configuration>
           <archive>
             <manifest><mainClass>com.digero.maestro.noteedit.StudioFrame</mainClass></manifest>
             <manifestEntries>
               <Implementation-Title>Composer</Implementation-Title>
               <Implementation-Version>${project.version}</Implementation-Version>
-              <Class-Path>../lib/Maestro-engine.jar</Class-Path>
+              <Class-Path>../lib/Maestro-engine.jar lib/onnxruntime.jar</Class-Path>
               <Add-Exports>java.desktop/com.sun.media.sound</Add-Exports>
             </manifestEntries>
           </archive>

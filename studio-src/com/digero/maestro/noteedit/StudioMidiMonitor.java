@@ -32,6 +32,8 @@ final class StudioMidiMonitor {
         faderLines.addLast(String.format(Locale.ROOT,"%8.3f  %-4s  %s  |  %s  |  tick %d  |  %s%s",(observedAt-started)/1e9,direction,port,HexFormat.ofDelimiter(" ").withUpperCase().formatHex(packet.getMessage()),tick,decision,delay));
         if(faderLines.size()>8000)faderLines.removeFirst();changed.run();
     }
+    int packetCount(){return lines.size();}
+    int faderCount(){return faderLines.size();}
     String faderText(){return String.join("\n",faderLines);}
     String text(){return String.join("\n",lines);}
     void clear(){lines.clear();faderLines.clear();changed.run();}

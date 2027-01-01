@@ -14,7 +14,7 @@ public final class StudioIO {
     private StudioIO(){}
     public record Imported(StudioProject project,List<String> warnings){}
     public record AbcExport(String text,List<String> warnings){}
-    private static final String MAGIC="COMPOSER/7", V6_MAGIC="COMPOSER/6", V5_MAGIC="COMPOSER/5", V4_MAGIC="COMPOSER/4", V3_MAGIC="MAESTRO-STUDIO/3", V2_MAGIC="MAESTRO-STUDIO/2", LEGACY_MAGIC="MAESTRO-STUDIO/1", PHRASE_MAGIC="MAESTRO-PHRASE/1";
+    private static final String PORTABLE_MAGIC="COMPOSER/13", FOLD_MAGIC="COMPOSER/12", AUDIO_MAGIC="COMPOSER/11", MAGIC="COMPOSER/10", V9_MAGIC="COMPOSER/9", V8_MAGIC="COMPOSER/8", V7_MAGIC="COMPOSER/7", V6_MAGIC="COMPOSER/6", V5_MAGIC="COMPOSER/5", V4_MAGIC="COMPOSER/4", V3_MAGIC="MAESTRO-STUDIO/3", V2_MAGIC="MAESTRO-STUDIO/2", LEGACY_MAGIC="MAESTRO-STUDIO/1", PHRASE_MAGIC="MAESTRO-PHRASE/1";
     private static final int MAX_ITEMS=2_000_000;
     private static void uuid(DataOutputStream o,UUID id)throws IOException{o.writeLong(id.getMostSignificantBits());o.writeLong(id.getLeastSignificantBits());}
     private static UUID uuid(DataInputStream i)throws IOException{return new UUID(i.readLong(),i.readLong());}
@@ -48,20 +48,35 @@ public final class StudioIO {
     }
     public static byte[] bytes(StudioProject p)throws IOException{
         p.validate();ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+        // Write the oldest format that can represent the project's routes.
+        boolean v13=p.sourcePaths.stream().anyMatch(StudioPortableAudio::relative)||p.tracks.stream().flatMap(t->t.audioClips.stream()).anyMatch(c->StudioPortableAudio.relative(c.source()));
+        boolean v12=v13||p.tracks.stream().anyMatch(t->t.midiCollapsed||t.audioCollapsed);
+        boolean v11=v12||p.tracks.stream().anyMatch(t->!t.audioClips.isEmpty());
+        boolean v10=v11||p.tracks.stream().anyMatch(t->t.musicalInput.filters().size()>1);
+        boolean v9=v10||p.tracks.stream().anyMatch(t->!t.musicalInput.equals(StudioMusicalRouting.Filter.ANY));
         try(DataOutputStream o=new DataOutputStream(buffer)){
-            o.writeUTF(MAGIC);o.writeUTF(p.title);o.writeUTF(p.composer);o.writeUTF(p.transcriber);o.writeInt(p.numerator);o.writeInt(p.denominator);o.writeInt(p.masterLevel);
+            o.writeUTF(v13?PORTABLE_MAGIC:v12?FOLD_MAGIC:v11?AUDIO_MAGIC:v10?MAGIC:v9?V9_MAGIC:V8_MAGIC);o.writeUTF(p.title);o.writeUTF(p.composer);o.writeUTF(p.transcriber);o.writeInt(p.numerator);o.writeInt(p.denominator);o.writeInt(p.masterLevel);
             o.writeInt(p.tempos.size());for(var t:p.tempos){o.writeLong(t.tick());o.writeInt(t.mpq());}
             o.writeInt(p.markers.size());for(var m:p.markers){o.writeLong(m.tick());o.writeUTF(m.name());}
             o.writeInt(p.sourcePaths.size());for(String s:p.sourcePaths)o.writeUTF(s);
             o.writeInt(p.tracks.size());for(var t:p.tracks){
                 uuid(o,t.id);o.writeUTF(t.name);o.writeInt(t.program);o.writeInt(t.level);o.writeInt(t.pan);o.writeInt(t.color);o.writeInt(t.customColor);
                 o.writeBoolean(t.mute);o.writeBoolean(t.solo);o.writeBoolean(t.armed);o.writeBoolean(t.drums);o.writeUTF(t.lotro);writeAutomation(o,t);o.writeUTF(t.volumeCurve.name());o.writeUTF(t.panCurve.name());o.writeBoolean(t.busId!=null);if(t.busId!=null)uuid(o,t.busId);
+                o.writeBoolean(t.automationLeader!=null);if(t.automationLeader!=null)uuid(o,t.automationLeader);
+                if(v10){
+                    o.writeInt(t.musicalInput.filters().size());
+                    for(var filter:t.musicalInput.filters()){o.writeUTF(filter.source());o.writeInt(filter.channel());}
+                }else if(v9){
+                    var filter=t.musicalInput.filters().getFirst();o.writeUTF(filter.source());o.writeInt(filter.channel());
+                }
                 var extra=t.automationLanes().stream().filter(cc->cc!=7&&cc!=10).toList();o.writeInt(extra.size());
                 for(int cc:extra){o.writeInt(cc);o.writeUTF(t.curve(cc).name());var points=t.automation(cc);o.writeInt(points.size());for(var point:points.entrySet()){o.writeLong(point.getKey());o.writeInt(point.getValue());}}
                 o.writeInt(t.clips.size());for(var c:t.clips){
                     uuid(o,c.id);o.writeUTF(c.name);o.writeLong(c.start);o.writeLong(c.end);o.writeInt(c.notes.size());
                     for(var n:c.notes){uuid(o,n.id());o.writeInt(n.pitch());o.writeInt(n.velocity());o.writeInt(n.channel());o.writeLong(n.start());o.writeLong(n.end());}
                 }
+                if(v11){o.writeInt(t.audioClips.size());for(var c:t.audioClips){uuid(o,c.id());o.writeUTF(c.name());o.writeUTF(c.source());o.writeInt(c.rate());o.writeLong(c.frames());o.writeLong(c.from());o.writeLong(c.to());o.writeLong(c.start());o.writeBoolean(c.muted());}}
+                if(v12){o.writeBoolean(t.midiCollapsed);o.writeBoolean(t.audioCollapsed);}
             }
             o.writeInt(p.phrases.size());for(var phrase:p.phrases)writePhrase(o,phrase);
             o.writeInt(p.meterChanges.size());for(var m:p.meterChanges){o.writeLong(m.tick());o.writeInt(m.numerator());o.writeInt(m.denominator());}
@@ -72,19 +87,27 @@ public final class StudioIO {
     }
     public static StudioProject decode(byte[] bytes)throws IOException{
         try(DataInputStream i=new DataInputStream(new ByteArrayInputStream(bytes))){
-            String format=i.readUTF();boolean legacy=LEGACY_MAGIC.equals(format),v7=MAGIC.equals(format),v6=v7||V6_MAGIC.equals(format),v5=v6||V5_MAGIC.equals(format),v4=v5||V4_MAGIC.equals(format),v3=v4||V3_MAGIC.equals(format);if(!legacy&&!v3&&!V2_MAGIC.equals(format))throw new IOException("Not a supported Composer project");
+            String format=i.readUTF();boolean legacy=LEGACY_MAGIC.equals(format),v13=PORTABLE_MAGIC.equals(format),v12=v13||FOLD_MAGIC.equals(format),v11=v12||AUDIO_MAGIC.equals(format),v10=v11||MAGIC.equals(format),v9=v10||V9_MAGIC.equals(format),v8=v9||V8_MAGIC.equals(format),v7=v8||V7_MAGIC.equals(format),v6=v7||V6_MAGIC.equals(format),v5=v6||V5_MAGIC.equals(format),v4=v5||V4_MAGIC.equals(format),v3=v4||V3_MAGIC.equals(format);if(!legacy&&!v3&&!V2_MAGIC.equals(format))throw new IOException("Not a supported Composer project");
             StudioProject p=new StudioProject();p.title=i.readUTF();if(v3){p.composer=i.readUTF();p.transcriber=i.readUTF();}p.numerator=i.readInt();p.denominator=i.readInt();p.masterLevel=i.readInt();
             p.tempos.clear();for(int n=count(i,MAX_ITEMS);n>0;n--)p.tempos.add(new StudioProject.Tempo(i.readLong(),i.readInt()));
             for(int n=count(i,MAX_ITEMS);n>0;n--)p.markers.add(new StudioProject.Marker(i.readLong(),i.readUTF()));
             for(int n=count(i,4096);n>0;n--)p.sourcePaths.add(i.readUTF());
             for(int n=count(i,StudioProject.MAX_TRACKS);n>0;n--){
                 UUID id=uuid(i);var t=new StudioProject.Track(i.readUTF(),0);t.id=id;t.program=i.readInt();t.level=i.readInt();t.pan=i.readInt();t.color=i.readInt();if(v3)t.customColor=i.readInt();
-                t.mute=i.readBoolean();t.solo=i.readBoolean();t.armed=i.readBoolean();t.drums=i.readBoolean();t.lotro=i.readUTF();p.tracks.add(t);if(!legacy)readAutomation(i,t);if(v5){t.volumeCurve=StudioAutomation.Curve.valueOf(i.readUTF());t.panCurve=StudioAutomation.Curve.valueOf(i.readUTF());}if(v6&&i.readBoolean())t.busId=uuid(i);
+                t.mute=i.readBoolean();t.solo=i.readBoolean();t.armed=i.readBoolean();t.drums=i.readBoolean();t.lotro=i.readUTF();p.tracks.add(t);if(!legacy)readAutomation(i,t);if(v5){t.volumeCurve=StudioAutomation.Curve.valueOf(i.readUTF());t.panCurve=StudioAutomation.Curve.valueOf(i.readUTF());}if(v6&&i.readBoolean())t.busId=uuid(i);if(v8&&i.readBoolean())t.automationLeader=uuid(i);
+                if(v10){
+                    var filters=new LinkedHashSet<StudioMusicalRouting.Filter>();
+                    for(int f=count(i,StudioMusicalRouting.MAX_FILTERS);f>0;f--)
+                        if(!filters.add(new StudioMusicalRouting.Filter(i.readUTF(),i.readInt())))throw new IOException("Duplicate musical input filter");
+                    t.musicalInput=StudioMusicalRouting.combine(filters);
+                }else if(v9)t.musicalInput=new StudioMusicalRouting.Filter(i.readUTF(),i.readInt());
                 if(v7){Set<Integer> seen=new HashSet<>();for(int count=count(i,130);count>0;count--){int cc=i.readInt();if(cc==7||cc==10||!StudioAutomation.supported(cc)||!seen.add(cc))throw new IOException("Invalid controller lane");t.curve(cc,StudioAutomation.Curve.valueOf(i.readUTF()));for(int point=count(i,MAX_ITEMS);point>0;point--)t.automationPoint(cc,i.readLong(),i.readInt());}}
                 for(int k=count(i,MAX_ITEMS);k>0;k--){
                     UUID cid=uuid(i);var c=new StudioProject.Clip(i.readUTF(),i.readLong(),i.readLong());c.id=cid;t.clips.add(c);
                     for(int j=count(i,MAX_ITEMS);j>0;j--)c.notes.add(new EditableNote(uuid(i),i.readInt(),i.readInt(),i.readInt(),i.readLong(),i.readLong()));
                 }
+                if(v11)for(int k=count(i,MAX_ITEMS);k>0;k--)t.audioClips.add(new StudioAudioClip(uuid(i),i.readUTF(),i.readUTF(),i.readInt(),i.readLong(),i.readLong(),i.readLong(),i.readLong(),i.readBoolean()));
+                if(v12){t.midiCollapsed=i.readBoolean();t.audioCollapsed=i.readBoolean();}
             }
             if(!legacy)for(int n=count(i,MAX_ITEMS);n>0;n--)p.phrases.add(readPhrase(i));
             if(v4){
@@ -97,9 +120,9 @@ public final class StudioIO {
     }
     public static StudioProject open(Path path)throws IOException{
         if(Files.size(path)>128*1024*1024)throw new IOException("Project exceeds 128 MiB");
-        return decode(Files.readAllBytes(path));
+        return StudioPortableAudio.resolve(decode(Files.readAllBytes(path)),path);
     }
-    public static void protect(StudioProject p,Path target)throws IOException{protect(p.sourcePaths,target);}
+    public static void protect(StudioProject p,Path target)throws IOException{var sources=new LinkedHashSet<>(p.sourcePaths);for(var t:p.tracks)for(var c:t.audioClips)sources.add(c.source());protect(new ArrayList<>(sources),target);}
     static void protect(List<String> sources,Path target)throws IOException{
         Path absolute=target.toFile().getCanonicalFile().toPath();
         for(String raw:sources){
@@ -112,7 +135,7 @@ public final class StudioIO {
     public static void atomic(Path target,byte[] bytes)throws IOException{
         StudioProjectStore.writeAtomic(target,bytes,()->{});
     }
-    public static void save(StudioProject p,Path file)throws IOException{protect(p,file);atomic(file,bytes(p));}
+    public static void save(StudioProject p,Path file)throws IOException{protect(p,file);atomic(file,StudioPortableAudio.forSave(bytes(p),file));}
     static void meta(javax.sound.midi.Track track,int kind,byte[] value,long tick)throws InvalidMidiDataException{
         MetaMessage m=new MetaMessage();m.setMessage(kind,value,value.length);track.add(new MidiEvent(m,tick));
     }
@@ -139,16 +162,20 @@ public final class StudioIO {
     }
     /** Studio channels remain independent; playback applies mute and solo dynamically. */
     public static Sequence sequence(StudioProject p,boolean audibleOnly,boolean keepRawLevels,boolean lotroPatches)throws Exception{
-        return buildSequence(p,audibleOnly,keepRawLevels,lotroPatches,false,false,0,0);
+        return sequence(p,audibleOnly,keepRawLevels,lotroPatches,false);
+    }
+    static Sequence sequence(StudioProject p,boolean audibleOnly,boolean keepRawLevels,boolean lotroPatches,boolean correctOnsets)throws Exception{
+        return buildSequence(p,audibleOnly,keepRawLevels,lotroPatches,false,false,0,0,correctOnsets,0);
     }
     /** Build each MIDI lane in timestamp order. Java Sound Track.add scans
      * backwards for out-of-order events; appending all automation first and
      * then inserting notes (or removing/reinserting routed messages) was
      * quadratic on long, automation-heavy compositions. Preserve the old
      * stable ordering at equal ticks: loop setup, controls, note offs, ons. */
-    private static Sequence buildSequence(StudioProject p,boolean audibleOnly,boolean keepRawLevels,boolean lotroPatches,boolean routed,boolean loop,long loopStart,long loopEnd)throws Exception{
+    private static Sequence buildSequence(StudioProject p,boolean audibleOnly,boolean keepRawLevels,boolean lotroPatches,boolean routed,boolean loop,long loopStart,long loopEnd,boolean correctOnsets,long playStart)throws Exception{
         p.validate();Sequence seq=new Sequence(Sequence.PPQ,StudioProject.PPQ);var conductor=seq.createTrack();
         long songEnd=p.songEnd();boolean multiPort=p.portCount()>1;
+        var tempo=correctOnsets?new StudioTempoMap(p):null;
         meta(conductor,3,p.title.getBytes(StandardCharsets.UTF_8),0);
         for(var t:p.tempos){int v=t.mpq();meta(conductor,0x51,new byte[]{(byte)(v>>16),(byte)(v>>8),(byte)v},t.tick());}
         meta(conductor,0x58,new byte[]{(byte)p.numerator,(byte)Integer.numberOfTrailingZeros(p.denominator),24,8},0);
@@ -179,7 +206,12 @@ public final class StudioIO {
             }
             record Edge(long tick,boolean on,EditableNote note){}
             List<Edge> edges=new ArrayList<>();
-            for(var n:t.notes()){if(lotroPatches&&!playable(t,n.pitch()))continue;edges.add(new Edge(n.start(),true,n));edges.add(new Edge(n.end(),false,n));}
+            var notes=t.notes();if(lotroPatches)notes=notes.stream().filter(n->playable(t,n.pitch())).toList();
+            // In explicitly corrected generic MIDI exports, keep unplayable
+            // notes unchanged and consider them when checking attack spacing.
+            var plan=correctOnsets?StudioSampleOnsets.plan(t,notes,tempo,0,
+                loop?new long[]{playStart,loopStart,loopEnd}:new long[]{playStart}):StudioSampleOnsets.NONE;
+            for(var n:notes){edges.add(new Edge(plan.start(n),true,n));edges.add(new Edge(n.end(),false,n));}
             edges.sort(Comparator.comparingLong(Edge::tick).thenComparing(Edge::on));
             for(var e:edges)addEvent(events,e.on?ShortMessage.NOTE_ON:ShortMessage.NOTE_OFF,ch,lotroPatches?lotroPitch(t,e.note.pitch()):e.note.pitch(),e.on?e.note.velocity():0,e.tick);
             events.sort(Comparator.comparingLong(MidiEvent::getTick)); // stable, same-tick ordering retained
@@ -194,12 +226,26 @@ public final class StudioIO {
     /** Route multiple logical ports through one clock. Single-port playback
      * keeps the existing Java Sound channel-message path. */
     static Sequence playbackSequence(StudioProject p,boolean lotro,boolean loop,long loopStart,long loopEnd)throws Exception{
-        return buildSequence(p,false,true,lotro,p.portCount()>1,loop,loopStart,loopEnd);
+        return playbackSequence(p,lotro,loop,loopStart,loopEnd,false,0);
+    }
+    static Sequence playbackSequence(StudioProject p,boolean lotro,boolean loop,long loopStart,long loopEnd,boolean correctOnsets,long playStart)throws Exception{
+        return buildSequence(p,false,true,lotro,p.portCount()>1,loop,loopStart,loopEnd,lotro&&correctOnsets,playStart);
     }
     /** Private sequencer meta events; never included in exported MIDI or ABC. */
     public static void addMetronome(StudioProject p,Sequence seq)throws InvalidMidiDataException{
-        var map=p.meterMap();long end=seq.getTickLength();
-        for(long tick=0;tick<end;){var bar=map.at(tick);meta(seq.getTracks()[0],0x7f,StudioMetronome.event(tick==bar.start()),tick);tick=Math.min(bar.end(),tick+bar.beat());}
+        addMetronome(p,seq,0,seq.getTickLength());
+    }
+    /** Schedule only a bounded window of future clicks for an unrestricted take.
+     * Return the first not-yet-scheduled beat, including shortened bars. */
+    static long addMetronome(StudioProject p,Sequence seq,long from,long end)throws InvalidMidiDataException{
+        var map=p.meterMap();var bar=map.at(from);
+        long tick=Math.min(bar.end(),bar.start()+Math.ceilDiv(from-bar.start(),bar.beat())*bar.beat());
+        for(;tick<end;){bar=map.at(tick);meta(seq.getTracks()[0],0x7f,StudioMetronome.event(tick==bar.start()),tick);tick=Math.min(bar.end(),tick+bar.beat());}
+        return tick;
+    }
+    /** Extend the private playback clock, not the saved project or export. */
+    static void extendRecordingClock(Sequence seq,long end)throws InvalidMidiDataException{
+        if(end>seq.getTickLength())meta(seq.getTracks()[0],0x2f,new byte[0],end);
     }
     public static int scaleLevel(int level,int master){return Math.min(127,Math.round(level*master/100f));}
     static int scaleLevel(int level,int bus,int master){return Math.clamp(Math.round(level*bus*master/10000f),0,127);}
@@ -207,8 +253,11 @@ public final class StudioIO {
     public static int effectiveLevel(StudioProject p,StudioProject.Track t,long tick){return scaleLevel(t.controlAt(7,tick),p.busLevel(t),p.masterLevel);}
     static boolean audibleAtOnset(StudioProject p,StudioProject.Track t){return p.audible(t)&&t.notes().stream().anyMatch(n->effectiveLevel(p,t,n.start())>0);}
     public static void exportMidi(StudioProject p,Path target)throws Exception{
+        exportMidi(p,target,false);
+    }
+    static void exportMidi(StudioProject p,Path target,boolean correctOnsets)throws Exception{
         protect(p,target);ByteArrayOutputStream o=new ByteArrayOutputStream();
-        if(MidiSystem.write(sequence(p,true,false,false),1,o)<=0)throw new IOException("No type 1 MIDI writer");
+        if(MidiSystem.write(sequence(p,true,false,false,correctOnsets),1,o)<=0)throw new IOException("No type 1 MIDI writer");
         atomic(target,o.toByteArray());
     }
     public static Imported importFile(Path file)throws Exception{
@@ -342,12 +391,33 @@ public final class StudioIO {
     private static String line(String s){return s.replaceAll("[\\r\\n]+"," ").strip();}
     public static AbcExport prepareAbc(StudioProject p)throws Exception{return prepareAbc(p,StudioOrganic.Mode.DIRECT);}
     public static AbcExport prepareAbc(StudioProject p,StudioOrganic.Mode mode,boolean flattenTempo)throws Exception{
-        if(!flattenTempo||p.tempos.size()==1)return prepareAbc(p,mode);
-        var converted=StudioTempoFlatten.convert(p,p.bpm(0));var result=prepareAbc(converted,mode);
-        var warnings=new ArrayList<String>();warnings.add("Tempo map converted to a constant "+converted.bpm(0)+" BPM in the export snapshot. Elapsed timing is preserved to the nearest tick before ABC timing adaptation; bar placement may change. Original tempo map is unchanged.");warnings.addAll(result.warnings());return new AbcExport(result.text(),List.copyOf(warnings));
+        return prepareAbc(p,mode,flattenTempo,false);
+    }
+    static AbcExport prepareAbc(StudioProject p,StudioOrganic.Mode mode,boolean flattenTempo,boolean correctOnsets)throws Exception{
+        return prepareAbc(p,mode,flattenTempo,false,correctOnsets);
+    }
+    public static AbcExport prepareAbc(StudioProject p,StudioOrganic.Mode mode,boolean flattenTempo,boolean flattenMeter,boolean correctOnsets)throws Exception{
+        var warnings=new ArrayList<String>();
+        StudioProject converted=p;
+        // Rebar first: tempo conversion intentionally requires a constant meter.
+        if(flattenMeter&&(!p.meterChanges.isEmpty()||p.denominator!=4)){
+            converted=StudioIO.decode(StudioIO.bytes(p));
+            int n=p.denominator==4?p.numerator:4;
+            converted.meterChanges.clear();converted.meter(0,n,4);converted.validate();
+            warnings.add("Meter map converted to "+n+"/4 in the export snapshot. Notes, automation, tempo events and elapsed times are unchanged by re-barring; measure boundaries and accents may change. Original meter map is unchanged.");
+        }
+        if(flattenTempo&&converted.tempos.size()>1){
+            converted=StudioTempoFlatten.convert(converted,converted.bpm(0));
+            warnings.add("Tempo map converted to a constant "+converted.bpm(0)+" BPM in the export snapshot. Elapsed timing is preserved to the nearest tick before ABC timing adaptation; bar placement may change. Original tempo map is unchanged.");
+        }
+        var result=prepareAbcInternal(converted,mode,correctOnsets);
+        warnings.addAll(result.warnings());return new AbcExport(result.text(),List.copyOf(warnings));
     }
     public static AbcExport prepareAbc(StudioProject p,StudioOrganic.Mode mode)throws Exception{
-        if(!p.meterChanges.isEmpty())throw new IOException("LOTRO ABC export currently requires one time signature. MIDI and Composer projects preserve meter changes; remove them in the meter map before ABC export.");
+        return prepareAbcInternal(p,mode,false);
+    }
+    private static AbcExport prepareAbcInternal(StudioProject p,StudioOrganic.Mode mode,boolean correctOnsets)throws Exception{
+        if(!p.meterChanges.isEmpty())throw new IOException("LOTRO ABC export currently requires one time signature. MIDI and Composer projects preserve meter changes; enable Convert meter map for ABC export or remove the changes in a copy of the project.");
         p.validate();
         if(p.tempos.size()!=1)throw new IOException("LOTRO ABC export currently requires a single tempo. Export MIDI to retain the tempo map.");
         if(p.tracks.stream().noneMatch(t->audibleAtOnset(p,t)))throw new IOException("There are no audible notes to export.");
@@ -357,6 +427,8 @@ public final class StudioIO {
         if(!p.composer.isBlank())doc.abcPreamble+="%%song-composer "+line(p.composer)+"\n";
         if(!p.transcriber.isBlank())doc.abcPreamble+="%%song-transcriber "+line(p.transcriber)+"\n";
         List<String> warnings=new ArrayList<>();int part=0;
+        Map<UUID,Long> correctedStarts=new HashMap<>();int requestedCorrections=0;
+        var tempo=correctOnsets?new StudioTempoMap(p):null;
         for(var t:p.tracks){
             if(!audibleAtOnset(p,t))continue;
             var ins=t.instrument();var layer=new NoteDocument.Layer(t.name);
@@ -364,23 +436,40 @@ public final class StudioIO {
             layer.abcPitchShift=ins.octaveDelta*12;layer.abcTempo=p.bpm(0);layer.measureTicks=p.bar();
             // Maestro's ABC writer takes the meter's denominator as the tempo beat.
             // Restrict to quarter-note denominator to prevent temporal reinterpretation.
-            if(p.denominator!=4)throw new IOException("LOTRO ABC export in Composer currently requires a /4 meter; MIDI retains the original meter.");
+            if(p.denominator!=4)throw new IOException("LOTRO ABC export in Composer currently requires a /4 meter; enable Convert meter map for ABC export. MIDI retains the original meter.");
             layer.abcHeader="X: "+part+"\nT: "+line(t.name)+"\n%%made-for "+ins.friendlyName+
                     "\n%%user-pan "+t.controlAt(10,0)+"\nM: "+p.numerator+"/"+p.denominator+"\nQ: "+layer.abcTempo+"\nL: 1/8\nK: C maj\n";
             layer.edited=true;
             int invalid=0;
-            for(var n:t.notes()){
+            var notes=t.notes();
+            var correction=correctOnsets?StudioSampleOnsets.plan(t,notes.stream()
+                .filter(n->playable(t,n.pitch())&&effectiveLevel(p,t,n.start())>0).toList(),tempo,p.bar()):StudioSampleOnsets.NONE;
+            correctedStarts.putAll(correction.starts());requestedCorrections+=correction.requested();
+            for(var n:notes){
                 int level=effectiveLevel(p,t,n.start());if(level==0)continue;int v=Math.clamp(Math.round(n.velocity()*level/100f),1,127);
-                var scaled=new EditableNote(n.id(),n.pitch(),v,0,n.start(),n.end());
+                var scaled=new EditableNote(n.id(),n.pitch(),v,0,correction.start(n),n.end());
                 if(!AbcDocumentIO.isPlayableForExport(layer,scaled))invalid++;
                 layer.notes.add(scaled);
             }
             if(invalid>0)warnings.add(t.name+": "+invalid+" notes outside the "+ins.friendlyName+" playable range will be omitted.");
-            if(!t.volumeAutomation.isEmpty())warnings.add(t.name+": volume automation is approximated at note attacks; changes during held notes cannot be expressed in ABC.");
-            if(!t.panAutomation.isEmpty())warnings.add(t.name+": ABC stores only initial pan; later pan automation is retained in Composer/MIDI.");
-            if(t.automationLanes().stream().anyMatch(cc->cc!=7&&cc!=10&&!t.automation(cc).isEmpty()))warnings.add(t.name+": pitch bend, channel pressure and other controller automation cannot be represented in LOTRO ABC; retained in Composer/MIDI.");
+            // The initial mixer values are already represented in the ABC snapshot.
+            if(StudioAutomation.hasDifferentValue(t.volumeAutomation.tailMap(0L,false),t.controlAt(7,0)))
+                warnings.add(t.name+": volume automation is approximated at note attacks; changes during held notes cannot be expressed in ABC.");
+            if(StudioAutomation.hasDifferentValue(t.panAutomation.tailMap(0L,false),t.controlAt(10,0)))
+                warnings.add(t.name+": ABC stores only initial pan; later pan automation is retained in Composer/MIDI.");
+            // ABC-to-MIDI creates neutral reverb/chorus CCs for playback (as can MIDI
+            // sequencers for centered bend, pressure, etc.). They do not encode an edit.
+            var unsupported=t.automationLanes().stream()
+                .filter(cc->cc!=7&&cc!=10&&StudioAutomation.hasDifferentValue(t.automation(cc),StudioAutomation.initial(cc)))
+                .map(cc->switch(cc){case StudioAutomation.BEND->"pitch bend";case StudioAutomation.PRESSURE->"channel pressure";default->StudioAutomation.label(cc);})
+                .toList();
+            if(!unsupported.isEmpty())warnings.add(t.name+": "+String.join(", ",unsupported)+" automation cannot be represented in LOTRO ABC; retained in Composer/MIDI.");
             if(t.drums)warnings.add(t.name+": GM percussion pitches require checking against LOTRO percussion mapping.");
             doc.layers.add(layer);
+        }
+        if(correctOnsets&&requestedCorrections>0){
+            warnings.add("LOTRO sample onset correction: "+correctedStarts.size()+" of "+requestedCorrections
+                +" mapped notes advanced; the rest retain their written timing (attack spacing, boundaries, overlapping pitches, polyphony or automation). Project notes are unchanged.");
         }
         ChordLimitReport.find(doc).forEach(i->warnings.add(i.label()));
         for(var layer:doc.layers){
@@ -389,12 +478,19 @@ public final class StudioIO {
             var notes=layer.notes.stream().filter(n->AbcDocumentIO.isPlayableForExport(layer,n)).toList();
             StudioDiagnostics.timing(layer.name,notes,p.bar(),tick->tick*60_000_000.0/(StudioProject.PPQ*layer.abcTempo),null)
                 .forEach(i->warnings.add(i.description()));
+            // Unlike the normal quantization of dynamics, an actual overlapping
+            // same-pitch attack has to be merged or retriggered in the output.
+            long[] heldUntil=new long[128];int overlaps=0;
+            for(var note:notes.stream().sorted(Comparator.comparingLong(EditableNote::start)).toList()){
+                if(note.start()<heldUntil[note.pitch()])overlaps++;
+                heldUntil[note.pitch()]=Math.max(heldUntil[note.pitch()],note.end());
+            }
+            if(overlaps>0)warnings.add(layer.name+": "+overlaps+" overlapping same-pitch note(s) will be adapted in LOTRO ABC; original notes remain in Composer/MIDI.");
         }
         if(p.markers.size()>0)warnings.add("Timeline markers are retained in the project and MIDI export, not LOTRO ABC.");
         int voices=StudioStats.audible(p).peak();if(voices>64)warnings.add("Estimated audible polyphony reaches "+voices+" voices (LOTRO limit 64). Notes may be cut off in game.");
-        warnings.add("LOTRO dynamics are quantized; overlapping unisons and very short events may be adapted.");
         if(mode!=StudioOrganic.Mode.DIRECT){
-            var converted=StudioOrganic.render(p,mode);warnings.addAll(converted.warnings());return new AbcExport(converted.text(),List.copyOf(warnings));
+            var converted=StudioOrganic.render(p,mode,correctedStarts);warnings.addAll(converted.warnings());return new AbcExport(converted.text(),List.copyOf(warnings));
         }
         return new AbcExport(AbcDocumentIO.toText(doc),List.copyOf(warnings));
     }

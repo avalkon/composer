@@ -14,6 +14,10 @@ final class StudioAutomation {
     // independent controller lanes; leave those for a dedicated event model.
     static boolean supported(int cc){return cc==BEND||cc==PRESSURE||cc>0&&cc<120&&cc!=6&&cc!=32&&cc!=38&&(cc<96||cc>101);}
     static int max(int cc){return cc==BEND?16383:127;}
+    /** Explicit default values and repeated initialization events are not automation loss. */
+    static boolean hasDifferentValue(NavigableMap<Long,Integer> points,int reference){
+        return points.values().stream().anyMatch(value->value!=reference);
+    }
     static int initial(int cc){return cc==BEND?8192:cc==8||cc==10?64:cc==11?127:0;}
     static String label(int cc){return switch(cc){
         case BEND->"Pitch bend";case PRESSURE->"Channel pressure";case 7->"Volume CC7";case 10->"Pan CC10";case 1->"Modulation CC1";

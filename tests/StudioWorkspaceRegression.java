@@ -60,7 +60,8 @@ public class StudioWorkspaceRegression {
             check(StudioDiagnostics.scan(p).stream().noneMatch(i->i.kind()==StudioDiagnostics.Kind.SHORT_NOTE||i.kind()==StudioDiagnostics.Kind.RAPID_ATTACK),"Exact 60000 duration must not be flagged due to rounding");
             t.customColor=0x5237ae;byte[] before=StudioIO.bytes(p);
             var out=StudioIO.prepareAbc(p);
-            check(out.warnings().stream().noneMatch(w->w.contains("ms note")||w.contains("ms between")),"No false minimum warnings on unchanged ABC");
+            check(out.warnings().isEmpty(),"Unchanged, valid ABC exports without a warning dialog: "+out.warnings());
+            check(StudioIO.prepareAbc(p,StudioOrganic.Mode.DIRECT,false,true).warnings().isEmpty(),"No correction report when no sample delays apply");
             check(out.text().contains("C: Example composer")&&out.text().contains("Z: Example transcriber")&&out.text().contains("T: Threshold test"),"ABC metadata export");
             var lengths=java.util.regex.Pattern.compile("[A-Ga-gz](\\d+)").matcher(out.text());int count=0;
             while(lengths.find()){check(Long.parseLong(lengths.group(1))>=60_000,"Emitted ABC duration below 60 ms");count++;}
@@ -68,6 +69,26 @@ public class StudioWorkspaceRegression {
             check(Arrays.equals(before,StudioIO.bytes(p))&&Files.readString(path).equals(source),"Export must not change project or source ABC");
             var decoded=StudioIO.decode(before);
             check(decoded.tracks.getFirst().customColor==t.customColor&&decoded.composer.equals(p.composer)&&decoded.transcriber.equals(p.transcriber),"V3 round trip");
+            // Initial/static mixer values and neutral playback setup are representable
+            // or have no effect, regardless of whether imported or explicitly saved.
+            t.automationPoint(7,0,100);t.automationPoint(7,500,100);
+            t.automationPoint(10,0,32);t.automationPoint(10,500,32);
+            t.automationPoint(StudioAutomation.BEND,0,8192);t.automationPoint(StudioAutomation.BEND,500,8192);
+            t.automationPoint(StudioAutomation.PRESSURE,0,0);t.automationPoint(91,0,0);t.automationPoint(93,1,0);
+            t.automationPoint(11,0,127);
+            check(StudioIO.prepareAbc(p).warnings().isEmpty(),"Neutral mixer/controller data must not cause ABC warnings");
+            t.automationPoint(StudioAutomation.BEND,500,9000);t.automationPoint(7,500,75);t.automationPoint(10,500,64);
+            var loss=StudioIO.prepareAbc(p).warnings();
+            check(loss.stream().anyMatch(w->w.contains("pitch bend"))&&loss.stream().noneMatch(w->w.contains("channel pressure")||w.contains("CC 91")||w.contains("CC 93")),"Only non-neutral unsupported controller lanes are listed: "+loss);
+            check(loss.stream().anyMatch(w->w.contains("volume automation"))&&loss.stream().anyMatch(w->w.contains("pan automation")),"Real mixer changes still reported");
+            t.automationPoint(StudioAutomation.PRESSURE,500,15);t.automationPoint(91,500,30);
+            loss=StudioIO.prepareAbc(p).warnings();
+            check(loss.stream().anyMatch(w->w.contains("channel pressure")&&w.contains("CC 91")),"Real pressure and effects changes reported");
+            var overlapA=EditableNote.create(72,80,0,1200,1680);
+            var overlapB=EditableNote.create(72,80,0,1440,1920);
+            c.notes.add(overlapA);c.notes.add(overlapB);
+            check(StudioIO.prepareAbc(p).warnings().stream().anyMatch(w->w.contains("overlapping same-pitch")),"Actual overlapping unisons still reported");
+            c.notes.remove(overlapA);c.notes.remove(overlapB);
             c.notes.add(EditableNote.create(72,80,0,1000,1010));c.notes.add(EditableNote.create(74,80,0,1020,1120));
             check(StudioDiagnostics.scan(p).stream().anyMatch(i->i.kind()==StudioDiagnostics.Kind.SHORT_NOTE),"Genuine short note still flagged");
             check(StudioDiagnostics.scan(p).stream().anyMatch(i->i.kind()==StudioDiagnostics.Kind.RAPID_ATTACK),"Genuine rapid attacks still flagged");

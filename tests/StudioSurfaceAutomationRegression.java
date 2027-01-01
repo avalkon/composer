@@ -139,7 +139,7 @@ public class StudioSurfaceAutomationRegression {
             check(StudioMidiDisplay.text(f.project,9,Set.of(),1,960).substring(56,63).equals("09A  5 "),"Automation display replaces level");
             int undo=f.undo.size();
             f.playing=true;f.surfaceInput("nano",name,cc(0,23,5),1500,null);check(f.undo.size()==undo&&!ninth.automation(1).containsKey(1500L),"Read mode does not overwrite");
-            f.playing=false;f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.LATCH);f.playing=true;
+            f.playing=false;f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.LATCH);f.mixButtons.get(ninth.id)[2].doClick();f.playing=true;
             f.surfaceInput("nano",name,cc(0,23,6),1500,null);
             check(f.automationWrites.size()==1&&f.undo.size()==undo+1,"Latch starts one undoable pass");
             f.playing=false;f.playhead=1800;StudioComposerRegression.invoke(f,"stopTransport");
@@ -153,7 +153,7 @@ public class StudioSurfaceAutomationRegression {
             check(f.automationWrites.isEmpty()&&ninth.controlAt(1,1400)==30&&ninth.controlAt(1,1401)==50&&ninth.automation(1).get(2000L)==80,"Touch timeout ends hold and restores original curve");
             f.playing=false;f.audio.midiPorts.connect(port,null,false,e->{});f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.WRITE);f.playing=true;
             StudioComposerRegression.invoke(f,"beginAutomationPass");
-            check(f.automationWrites.size()==4,"Write seeds connected bank strip lanes at playback start");
+            check(f.automationWrites.size()==1,"Write seeds only the A-armed connected bank strip");
             f.playing=false;f.playhead=1500;StudioComposerRegression.invoke(f,"stopTransport");
             check(f.automationWrites.isEmpty()&&ninth.controlAt(1,1500)==20&&ninth.automation(1).get(2000L)==80,"Write pass holds original starting fader value, then returns to original later nodes");
             f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.READ);
@@ -231,7 +231,7 @@ public class StudioSurfaceAutomationRegression {
             first.automationPoint(1,1175,93);first.automationPoint(1,2000,100);
             f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.TOUCH);
             f.setAutomationControls(false);check(f.displayLaneMode()==0&&f.laneMode>0,"Hidden automation does not reset selected physical controller");
-            f.playing=true;f.syncMidiFeedback();
+            f.mixButtons.get(first.id)[2].doClick();f.playing=true;f.syncMidiFeedback();
             long beforeMotor=motorCount(x),beforeOther=motorCount(y);
             ninth.level=67;f.syncMidiFeedback();
             check(motorCount(y)>beforeOther&&motorCount(x)==beforeMotor,"Mixer-layer motor still works while automation motors are silent");
@@ -297,7 +297,7 @@ public class StudioSurfaceAutomationRegression {
             f.playing=false;
             // Preserve the working Compact write-release behavior.
             check(f.setSurfaceAutomationLayer("compact",true),"Compact automation independently enabled");
-            f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.WRITE);f.playing=true;
+            f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.WRITE);f.mixButtons.get(ninth.id)[2].doClick();f.playing=true;
             StudioComposerRegression.invoke(f,"beginAutomationPass");f.syncMidiFeedback();
             long compactMotors=motorCount(y),extenderMotors=motorCount(x);
             int compactRaw=58*129+7;
@@ -315,9 +315,67 @@ public class StudioSurfaceAutomationRegression {
             check(f.automationLayers.isEmpty()&&f.status.getText().contains("not connected"),"Missing destination is a no-op");
         }finally{f.audio.close();}
     }
+    static void armedGroups()throws Exception{
+        var f=new StudioFrame(new StudioOptions(StudioTestPreferences.fresh()),new StudioAudio());
+        try{
+            f.project=new StudioProject();var a=f.project.addTrack("Leader",false);var b=f.project.addTrack("Follower",false);var c=f.project.addTrack("Independent",false);
+            for(var t:List.of(a,b,c))f.project.addClip(t,"Part",0,3840);
+            f.track=a;f.clip=a.clips.getFirst();StudioComposerRegression.invoke(f,"refreshAll");
+            var recordArm=binding("unit",note(0,44,127),ARM,1,BUTTON,false);
+            f.midiLearn.bind(recordArm);press(f,"unit","Unit",44);
+            check(a.armed&&f.mixButtons.get(a.id)[2].getText().equals("R")&&f.midiIndicatorValue(recordArm,a)==127,"Read R arm and surface lamp");
+            f.options.recordControllers=true;
+            var noteTake=new StudioRecording(f.project,a,f.clip,new StudioRecording.Range(0,3840),StudioRecording.Mode.OVERDUB,0);
+            f.recordingSession=noteTake;
+            var input=StudioFrame.class.getDeclaredMethod("inputNote",ShortMessage.class,long.class,StudioRecording.class);input.setAccessible(true);
+            input.invoke(f,cc(0,7,45),960L,noteTake);
+            check(a.automation(7).isEmpty(),"Read note take does not record keyboard controller data even when keyboard automation is enabled");
+            f.recordingSession=null;
+            f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.LATCH);
+            check(a.armed&&!f.mixButtons.get(a.id)[2].isSelected()&&f.mixButtons.get(a.id)[2].getText().equals("A")&&f.midiIndicatorValue(recordArm,a)==0,"Separate A arm; note R state preserved");
+            press(f,"unit","Unit",44);
+            check(f.automationRouting.armed(f.project,a)&&f.midiIndicatorValue(recordArm,a)==127,"Same surface R command arms automation");
+            f.mixButtons.get(c.id)[2].doClick();
+            check(f.automationRouting.armed(f.project,a)&&f.automationRouting.armed(f.project,c),"Multiple A arms do not disarm other tracks");
+            f.mixButtons.get(c.id)[2].doClick();
+            a.automationPoint(1,0,20);a.automationPoint(1,2000,50);b.automationPoint(1,2000,90);
+            f.project.setAutomationFollowers(a,List.of(b));StudioComposerRegression.invoke(f,"refreshAll");
+            check(f.mixButtons.get(b.id)[2].isSelected()&&!f.automationRouting.armed(f.project,c),"Follower A lamp mirrors leader");
+            var copy=StudioIO.decode(StudioIO.bytes(f.project));
+            check(copy.tracks.get(1).automationLeader.equals(copy.tracks.getFirst().id)&&copy.automationTargets(copy.tracks.getFirst()).size()==2,"Follower links survive project codec");
+            check(!copy.tracks.get(1).automation(1).equals(copy.tracks.getFirst().automation(1)),"Linking preserves existing follower curve");
+            copy.copyLeaderAutomation(copy.tracks.getFirst(),List.of(copy.tracks.get(1)));
+            check(copy.tracks.get(1).automation(1).equals(copy.tracks.getFirst().automation(1)),"Optional copy synchronizes curves");
+            try{copy.setAutomationFollowers(copy.tracks.get(1),List.of(copy.tracks.get(0)));throw new AssertionError("Cycle accepted");}catch(IllegalArgumentException expected){}
+            copy.tracks.removeFirst();copy.pruneAutomationFollowers();copy.validate();check(copy.tracks.getFirst().automationLeader==null,"Deleting leader clears link, retains recorded data");
+            f.automationLayers.add("unit");f.lane.setSelectedItem("Modulation CC1");
+            for(int slot=1;slot<=3;slot++)f.midiLearn.bind(binding("unit",cc(0,slot,1),LEVEL,slot,SIGNED_BIT,false));
+            f.playing=true;int before=f.undo.size();
+            f.surfaceInput("unit","Unit",cc(0,3,5),960,null);
+            f.surfaceInput("unit","Unit",cc(0,2,5),960,null);
+            check(f.automationWrites.isEmpty()&&f.undo.size()==before&&c.automation(1).isEmpty()&&!b.automation(1).containsKey(960L),"Unarmed/follower input stays Read");
+            f.surfaceInput("unit","Unit",cc(0,1,10),960,null);
+            check(f.automationWrites.size()==2&&a.automation(1).get(960L)==30&&b.automation(1).get(960L)==30&&c.automation(1).isEmpty(),"Leader writes only itself and selected followers");
+            check(f.undo.size()==before+1,"Group write is one undo checkpoint");
+            f.playing=false;f.playhead=1500;StudioComposerRegression.invoke(f,"stopTransport");
+            check(a.automation(1).get(2000L)==50&&b.automation(1).get(2000L)==90,"Each follower restores its own untouched future curve");
+            f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.MASTER);
+            f.midiLearn.bind(binding("unit",cc(0,4,1),MASTER,0,ABSOLUTE,false));
+            f.playing=true;f.surfaceInput("unit","Unit",cc(0,4,99),1600,null);
+            check(f.automationWrites.isEmpty(),"Master requires explicit A arm");
+            f.playing=false;f.masterArmButton.doClick();f.playing=true;
+            int staticMaster=f.project.masterLevel;before=f.undo.size();
+            f.surfaceInput("unit","Unit",cc(0,4,99),1600,null);
+            check(f.automationWrites.size()==3&&List.of(a,b,c).stream().allMatch(t->t.automation(1).get(1600L)==99)&&f.project.masterLevel==staticMaster,"Master broadcasts selected lane to all tracks, not master gain");
+            check(f.undo.size()==before+1,"Master broadcast is one undo checkpoint");
+            f.playing=false;f.playhead=1750;StudioComposerRegression.invoke(f,"stopTransport");
+            f.automationMode.setSelectedItem(StudioAutomationWrite.Mode.READ);
+            check(f.mixButtons.get(a.id)[2].getText().equals("R")&&f.mixButtons.get(a.id)[2].isSelected()&&!f.automationRouting.masterArmed&&a.armed,"Read restores note arm and disarms Master");
+        }finally{f.audio.close();}
+    }
     static long motorCount(Device d){return d.received.stream().filter(m->m instanceof ShortMessage x&&x.getCommand()==ShortMessage.PITCH_BEND).count();}
     public static void main(String[] args)throws Exception{
-        model();SwingUtilities.invokeAndWait(()->{try{crossMapping();ui();hardwareLayer();}catch(Exception e){throw new RuntimeException(e);}});
+        model();SwingUtilities.invokeAndWait(()->{try{crossMapping();ui();hardwareLayer();armedGroups();}catch(Exception e){throw new RuntimeException(e);}});
         System.out.println("PASS: next-bar/marker/beat jog, loop/punch, bank-aware learn and pickup, config backup, 14-bit MIDI automation, project roundtrip, ABC warning, automation layer and write boundaries, overlapping factory-button overrides, per-device layer selection and motor retargeting, cross-surface learn and lamp feedback, motor-silent Extender write passes, Compact release acknowledgement, continuous fades despite intermittent touch, trace and captured timing.");
     }
 }

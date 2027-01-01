@@ -23,6 +23,11 @@ final class StudioDesktop {
         String name=path.toString().toLowerCase(Locale.ROOT);
         return name.endsWith(".mid")||name.endsWith(".midi")||name.endsWith(".kar")||name.endsWith(".abc")||name.endsWith(".msx");
     }
+    /** ABC and MSX imports need no informational confirmation; MIDI retains import details. */
+    static boolean showImportDetails(Path path){
+        String name=path.getFileName().toString().toLowerCase(Locale.ROOT);
+        return !name.endsWith(".abc")&&!name.endsWith(".msx");
+    }
     /** A launch opens exactly one document; reject unsupported or ambiguous input explicitly. */
     static Path launchPath(String[] args){
         int start=args.length>0&&args[0].equals("--")?1:0;

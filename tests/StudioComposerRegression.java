@@ -185,6 +185,7 @@ public class StudioComposerRegression {
             var muted=demo.addTrack("Muted",false);demo.addClip(muted,"Muted",0,demo.bar()).notes.add(EditableNote.create(60,90,0,0,240));muted.mute=true;
             for(var mode:List.of(StudioOrganic.Mode.SINGLE,StudioOrganic.Mode.MULTI2)){
                 byte[] before=StudioIO.bytes(demo);var export=StudioIO.prepareAbc(demo,mode);Files.writeString(f,export.text());var q=StudioIO.importFile(f).project();
+                check(export.warnings().stream().noneMatch(w->w.contains("Maestro may move")||w.contains("percussion rules may alter")||w.contains("LOTRO dynamics are quantized")),"No unconditional organic/conversion warnings");
                 check(q.title.equals(demo.title)&&q.composer.equals(demo.composer)&&q.transcriber.equals(demo.transcriber),"Round-trip song fields");
                 check(q.tracks.size()==demo.tracks.size()-1&&q.tracks.stream().noneMatch(k->k.name.equals("Muted")),"Mute export");
                 check(q.tracks.stream().map(k->k.name).toList().equals(demo.tracks.stream().filter(k->!k.mute).map(k->k.name).toList()),"ABC part sections retain project ordering");

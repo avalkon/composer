@@ -37,7 +37,9 @@ required for the built application.
 
 The scripts build Maven's regression suite, stage a native image, relocate it
 and verify the bundled launcher. Native outputs are under target/packages.
-CI also creates portable/installer qualification archives with checksums.
+For release qualification, manually run the Composer native image checks workflow
+in GitHub Actions; it creates portable/installer qualification archives with checksums.
+There are no automatic OS-specific builds on routine pushes or pull requests.
 Run the manual installation checks before publishing any release. Sign the
 Windows installer and document its signature, and do not bypass security
 warnings.

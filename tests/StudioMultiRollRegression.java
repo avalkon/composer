@@ -32,7 +32,9 @@ public class StudioMultiRollRegression {
             s.rollBeatWidth=160;invoke(s,"selectFirst");invoke(s,"refreshAll");
             s.setSize(1480,1100);layout(s);layout(s);s.piano.setSize(s.piano.getPreferredSize().width,380);s.piano.topPitch=78;
             s.pianoScroll.getHorizontalScrollBar().setValue(0);s.snap.setSelectedItem(16);
+            int canvasHeight=s.piano.getHeight(),gridBottom=s.piano.gridBottom();
             s.allNotesToggle.doClick();
+            check(s.piano.getHeight()==canvasHeight&&s.piano.gridBottom()==gridBottom,"Scope toggle leaves piano canvas and note/velocity hit regions unchanged");
             check(s.rollPartsButton.isEnabled()&&s.rollNotes().size()==3,"All parts shows overlapping notes only");
             check(s.controllerTracks().equals(List.of(a,b,c)),"Nonoverlapping later track excluded");
             var snapshot=StudioIO.bytes(s.project);
@@ -44,6 +46,8 @@ public class StudioMultiRollRegression {
             s.setRollVisibility(b,StudioRollScope.Visibility.EDITABLE);
             check(Arrays.equals(snapshot,StudioIO.bytes(s.project)),"View filters never mutate project");
             int x=s.piano.x(600),y=s.piano.py(60)+4;
+            check(y>=s.piano.TOP&&y<s.piano.gridBottom()&&x>=s.piano.keyLeft()+s.piano.KEY,"Fixture overlap click is inside note grid");
+            check(s.piano.noteHit(x,y)!=null&&s.piano.noteHit(x,y).note().equals(an),"Current part has priority in note hit testing");
             click(s.piano,x,y,MouseEvent.BUTTON1);
             check(s.selectedNotes.equals(Set.of(an.id())),"Ordinary overlap click chooses current part");
             shiftClick(s.piano,x,y);
@@ -107,3 +111,4 @@ public class StudioMultiRollRegression {
         System.out.println("PASS: multi-track roll visibility and ghost protection, independent controller target and overlay, point drag/collision/delete/undo, pitch bend, overlapping note cycle, velocity hit, routed multi-track paste and shortcut migration.");
     }
 }
+
