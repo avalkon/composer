@@ -32,7 +32,6 @@ If you are interested in testing the Mac build, please let me know!
 
 ## Features
 
-<<<<<<< HEAD
 - Arrange clips and edit notes, velocities, automation and tempo.
 - Import MIDI, ABC and legacy Maestro/Studio projects; save compositions as
   `.cmpsr` files without modifying the original import.
@@ -41,7 +40,6 @@ If you are interested in testing the Mac build, please let me know!
   verify abcs in abcplayer directly from the menu.
 - Connect MIDI keyboards and control surfaces, learn controls, save per-device
   mappings, manage banks and restore a saved surface when its device ID changes.
-=======
 - Arrange clips and edit notes, velocities, automations and tempo.
 - Import MIDI, ABC and legacy Maestro projects; save compositions as
   `.cmpsr` files without modifying the original import. Saving also does
@@ -52,7 +50,6 @@ If you are interested in testing the Mac build, please let me know!
   directly from the menu.
 - Connect MIDI keyboards, control surfaces, and other midi controllers; learn controls,
   save per-device mappings, manage banks and restore a saved surface when its device ID changes.
->>>>>>> f52316a49be0fc2863753a17b3da39492f811c84
 - Recover unsaved work, maintain rotating backups and customize the workspace.
 - Record audio and MIDI in the same pass. Use punch recording and take lanes to compare performances, then keep the sections you want.
 - Turn an existing WAV file or a recorded clip into MIDI. Open **Transport → Recording → Translate…** or choose **Translate** on a clip. Preview the notes before adding them to your arrangement.
@@ -73,11 +70,8 @@ Back up your existing projects before upgrading. Keep recorded audio with the pr
    or the [web-readable manual](docs/Composer-User-Manual.md).
 
 The SoundFont is a separate 248.7 MB download and is installed in your user
-<<<<<<< HEAD
 directory, not the application folder. Existing compatible soundfonts are retained.
-=======
 directory, not the application folder. Existing compatible SoundFonts are preserved.
->>>>>>> f52316a49be0fc2863753a17b3da39492f811c84
 
 ## Documentation and support
 
@@ -85,13 +79,8 @@ directory, not the application folder. Existing compatible SoundFonts are preser
 - [Building native packages](packaging/BUILD-PACKAGES.md)
 - [Report a problem](https://github.com/avalkon/composer/issues): include the
   Composer version, operating system, selected sound mode and reproducible steps.
-<<<<<<< HEAD
   Avoid sharing private logs, in some cases the music file the issue occurred with is 
   helpful to include.
-=======
-  Avoid sharing private logs, in some cases the music file the issue occurred with
-  is helpful to include.  
->>>>>>> f52316a49be0fc2863753a17b3da39492f811c84
 
 ## License and credits
 
