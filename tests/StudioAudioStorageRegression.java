@@ -68,7 +68,7 @@ public final class StudioAudioStorageRegression {
             try(var files=Files.list(portable.getParent().resolve(StudioPortableAudio.FOLDER))){check(files.count()==1,"Shared source copied only once");}
             Path relocated=dir.resolve("moved-project");Files.move(portable.getParent(),relocated);portable=relocated.resolve(portable.getFileName());
             var reopened=StudioIO.open(portable);var a=reopened.tracks.getFirst().audioClips.getFirst();var b=reopened.tracks.get(1).audioClips.getFirst();
-            check(a.source().equals(b.source())&&Files.isRegularFile(a.path())&&a.path().startsWith(relocated),"Moved folder resolves both references");
+            checkFiles.isSameFile(Path.of(a.source()), Path.of(b.source()))&&Files.isRegularFile(a.path())&&a.path().startsWith(relocated),"Moved folder resolves both references");
             check(a.id().equals(clip.id())&&a.from()==clip.from()&&a.to()==clip.to()&&a.start()==clip.start()&&a.muted()&&reopened.tracks.getFirst().audioCollapsed,"Arrangement edits preserved");
             check(Files.mismatch(a.path(),take.path())==-1,"Copied audio byte identical");
             var loaded=StudioProjectStore.open(portable);
