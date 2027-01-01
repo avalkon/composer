@@ -192,7 +192,7 @@ def crt_imports(data: bytes) -> set[str]:
     if machine != 0x8664:
         raise ValueError("Windows Basic Pitch packaging currently requires x64 DLLs")
     return {name for name in imports if re.fullmatch(
-        r"(?:msvcp140|vcruntime140|concrt140|vcomp140)[a-z0-9_]*\\.dll", name)}
+        r"(?:msvcp140|vcruntime140|concrt140|vcomp140)[a-z0-9_]*\.dll", name)}
 
 
 def stage_windows_crt(image: Path, runtime: Path, jar: Path) -> None:

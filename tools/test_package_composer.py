@@ -107,7 +107,7 @@ class PackageTests(unittest.TestCase):
         data = bytearray(2048)
         data[:2] = b"MZ"
         struct.pack_into("<I", data, 60, 128)
-        data[128:132] = b"PE\\0\\0"
+        data[128:132] = b"PE\0\0"
         struct.pack_into("<HH", data, 132, machine, 1)
         struct.pack_into("<H", data, 148, 240)
         struct.pack_into("<H", data, 152, 0x20b)
@@ -116,7 +116,7 @@ class PackageTests(unittest.TestCase):
         for i, name in enumerate(names):
             offset = 1024+i*64
             struct.pack_into("<IIIII", data, 512+i*20, 0, 0, 0, 4096+offset-512, 0)
-            raw = name.encode("ascii")+b"\\0"
+            raw = name.encode("ascii")+b"\0"
             data[offset:offset+len(raw)] = raw
         return bytes(data)
 
