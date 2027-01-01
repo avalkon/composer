@@ -34,6 +34,21 @@ jobs:
           python-version: '3.12'
       - name: Packaging and archive regressions
         run: python -m unittest discover -s tools -p test_*.py
+      - name: Locate x64 Visual C++ runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path $vswhere)) { throw "vswhere.exe not found" }
+          $vsPath = & $vswhere -latest -products '*' -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $vsPath) { throw "Visual Studio installation not found" }
+          $redistRoot = Join-Path $vsPath 'VC\Redist\MSVC'
+          $crt = Get-ChildItem $redistRoot -Directory | Sort-Object Name -Descending |
+            ForEach-Object { Join-Path (Join-Path $_.FullName 'x64') 'Microsoft.VC143.CRT' } |
+            Where-Object { (Test-Path (Join-Path $_ 'msvcp140_1.dll')) -and (Test-Path (Join-Path $_ 'vcruntime140.dll')) } |
+            Select-Object -First 1
+          if (-not $crt) { throw "x64 Microsoft.VC143.CRT redistributable not found under $redistRoot" }
+          "COMPOSER_MSVC_REDIST_DIR=$crt" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Build with Maven, relocate and verify native app image
         run: python tools/package_composer.py app-image
       - name: Archive verified portable application
@@ -68,21 +83,6 @@ jobs:
           }
           if (-not (Test-Path (Join-Path $bin candle.exe)) -or -not (Test-Path (Join-Path $bin light.exe))) { throw "WiX 3 tools unavailable" }
           $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      - name: Locate x64 Visual C++ runtime
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          if (-not (Test-Path $vswhere)) { throw "vswhere.exe not found" }
-          $vsPath = & $vswhere -latest -products '*' -property installationPath
-          if ($LASTEXITCODE -ne 0 -or -not $vsPath) { throw "Visual Studio installation not found" }
-          $redistRoot = Join-Path $vsPath 'VC\Redist\MSVC'
-          $crt = Get-ChildItem $redistRoot -Directory | Sort-Object Name -Descending |
-            ForEach-Object { Join-Path (Join-Path $_.FullName 'x64') 'Microsoft.VC143.CRT' } |
-            Where-Object { (Test-Path (Join-Path $_ 'msvcp140_1.dll')) -and (Test-Path (Join-Path $_ 'vcruntime140.dll')) } |
-            Select-Object -First 1
-          if (-not $crt) { throw "x64 Microsoft.VC143.CRT redistributable not found under $redistRoot" }
-          "COMPOSER_MSVC_REDIST_DIR=$crt" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Build primary native installer
         run: python tools/package_composer.py ${{ matrix.installer }}
       - name: Archive primary installer
