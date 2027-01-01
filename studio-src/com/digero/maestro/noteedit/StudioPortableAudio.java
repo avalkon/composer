@@ -21,7 +21,7 @@ final class StudioPortableAudio {
         String name=path.substring(FOLDER.length()+1);
         if(name.isBlank()||name.equals(".")||name.equals("..")||name.contains("/")||name.contains("\\")||name.contains(":"))
             throw new IOException("Invalid portable audio reference: "+path);
-        return base(project).resolve(FOLDER).resolve(name).toString();
+        return base(project).toRealPath().resolve(FOLDER).resolve(name).toString();
     }
     private static String contract(String path,Path target){
         Path p=Path.of(path);if(!p.isAbsolute())return path;

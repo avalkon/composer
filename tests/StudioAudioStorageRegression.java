@@ -74,7 +74,8 @@ public final class StudioAudioStorageRegression {
             var loaded=StudioProjectStore.open(portable);
             var saved=StudioProjectStore.save(StudioProjectStore.Snapshot.capture(loaded.project()),portable,loaded.stamp(),1);
             check(StudioPortableAudio.relative(StudioIO.decode(Files.readAllBytes(portable)).tracks.getFirst().audioClips.getFirst().source()),"Normal save retains portable path");
-            check(StudioIO.open(saved.backup()).tracks.getFirst().audioClips.getFirst().source().equals(a.source()),"Backup resolves relative path against project directory");
+            Path backupAudio=Path.of(StudioIO.open(saved.backup()).tracks.getFirst().audioClips.getFirst().source());
+            check(backupAudio.startsWith(relocated.toRealPath())&&Files.isSameFile(backupAudio,Path.of(a.source())),"Backup resolves relative path against project directory");
             Path elsewhere=dir.resolve("elsewhere.cmpsr");StudioIO.save(reopened,elsewhere);
             check(StudioIO.open(elsewhere).tracks.getFirst().audioClips.getFirst().source().equals(a.source()),"Save As outside collection retains absolute source path");
             var recovery=new StudioRecovery(dir.resolve("recovery"));
